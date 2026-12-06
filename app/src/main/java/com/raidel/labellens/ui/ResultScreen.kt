@@ -133,7 +133,8 @@ fun ResultScreen(
                                 else -> ""
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(text, style = MaterialTheme.typography.bodyMedium)
+                                // Models emit markdown; strip the bold markers for plain display.
+                                Text(text.replace("**", ""), style = MaterialTheme.typography.bodyMedium)
                                 if (ai is AiResult.Streaming) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
