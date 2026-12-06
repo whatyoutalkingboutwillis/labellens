@@ -1,0 +1,13 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# Secrets — never commit the Gemini API key.
+app/res/values/keys.xml
+
+# Kotlin / IDE
+.kotlin/
+.idea/
+*.iml
+captures/
