@@ -56,18 +56,18 @@ object Gemini {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(40, TimeUnit.SECONDS)
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
     private val JSON_MEDIA_TYPE = "application/json".toMediaType()
 
-    /** Two short attempts: some routers/ISPs stall POST bodies to AI endpoints; retry recovers fast. */
-    fun explain(baseUrl: String, model: String, key: String, prompt: String): AiResult {
+    /** Two attempts with a generous read window: relayed generations can take tens of seconds. */
+    fun explain(baseUrl: String, model: String, key: String, prompt: String, secret: String = ""): AiResult {
         if (key.isBlank()) return AiResult.Unavailable("no API key configured")
         var last: AiResult = AiResult.Unavailable("unreachable")
         repeat(2) {
-            last = postGenerate(baseUrl, model, key, prompt)
+            last = postGenerate(baseUrl, model, key, prompt, secret)
             if (last is AiResult.Ok) return last
         }
         return last
@@ -78,16 +78,18 @@ object Gemini {
         model: String,
         key: String,
         prompt: String,
+        secret: String,
     ): AiResult {
         val payload = json.encodeToString(
             GReq.serializer(),
             GReq(listOf(GContent(listOf(GPart(prompt)))))
         )
-        val request = Request.Builder()
+        val builder = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/$model:generateContent")
             .header("x-goog-api-key", key)
             .post(payload.toRequestBody(JSON_MEDIA_TYPE))
-            .build()
+        if (secret.isNotBlank()) builder.header("x-relay-secret", secret)
+        val request = builder.build()
 
         return try {
             client.newCall(request).execute().use { response ->

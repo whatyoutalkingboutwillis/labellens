@@ -39,6 +39,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val geminiModel: String = app.getString(R.string.gemini_model)
     private val geminiBase: String =
         app.getString(R.string.gemini_base_url).ifBlank { Gemini.DEFAULT_BASE_URL }
+    private val geminiSecret: String = app.getString(R.string.gemini_relay_secret)
 
     private val historyStore = ScanHistoryStore(app)
 
@@ -98,7 +99,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     historyStore.record(entry)
                     viewModelScope.launch {
                         val ai = withContext(Dispatchers.IO) {
-                            Gemini.explain(geminiBase, geminiModel, geminiKey, buildProductPrompt(off.product))
+                            Gemini.explain(
+                                geminiBase, geminiModel, geminiKey,
+                                buildProductPrompt(off.product), geminiSecret
+                            )
                         }
                         val current = _state.value
                         if (current is ScanState.Result && current.barcode == barcode && !current.fromHistory) {
