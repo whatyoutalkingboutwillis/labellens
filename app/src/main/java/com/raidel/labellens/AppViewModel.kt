@@ -86,6 +86,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun retry(barcode: String) = lookup(barcode)
 
+    /** Safe from any thread; only live results for this barcode are updated. */
+    private fun updateAi(barcode: String, ai: AiResult) {
+        val current = _state.value
+        if (current is ScanState.Result && current.barcode == barcode && !current.fromHistory) {
+            _state.value = current.copy(ai = ai)
+        }
+    }
+
     private fun lookup(barcode: String) {
         _state.value = ScanState.Loading(barcode)
         viewModelScope.launch {
@@ -99,15 +107,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     historyStore.record(entry)
                     viewModelScope.launch {
                         val ai = withContext(Dispatchers.IO) {
-                            Gemini.explain(
+                            Gemini.stream(
                                 geminiBase, geminiModel, geminiKey,
                                 buildProductPrompt(off.product), geminiSecret
-                            )
+                            ) { partial -> updateAi(barcode, AiResult.Streaming(partial)) }
                         }
-                        val current = _state.value
-                        if (current is ScanState.Result && current.barcode == barcode && !current.fromHistory) {
-                            _state.value = current.copy(ai = ai)
-                        }
+                        updateAi(barcode, ai)
                         if (ai is AiResult.Ok) {
                             historyStore.record(entry.copy(aiText = ai.text))
                         }

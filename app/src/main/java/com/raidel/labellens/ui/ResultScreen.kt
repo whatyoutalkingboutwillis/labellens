@@ -126,10 +126,32 @@ fun ResultScreen(
                         )
                     }
                     when (ai) {
-                        is AiResult.Ok -> Text(
-                            ai.text,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        is AiResult.Ok, is AiResult.Streaming -> {
+                            val text = when (ai) {
+                                is AiResult.Ok -> ai.text
+                                is AiResult.Streaming -> ai.partial
+                                else -> ""
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(text, style = MaterialTheme.typography.bodyMedium)
+                                if (ai is AiResult.Streaming) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Text(
+                                            "typing…",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         is AiResult.Pending -> Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)

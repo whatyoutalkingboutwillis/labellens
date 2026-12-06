@@ -45,6 +45,7 @@ data class GError(
 
 sealed interface AiResult {
     data object Pending : AiResult
+    data class Streaming(val partial: String) : AiResult
     data class Ok(val text: String) : AiResult
     data class Unavailable(val reason: String) : AiResult
 }
@@ -56,11 +57,70 @@ object Gemini {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(40, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
     private val JSON_MEDIA_TYPE = "application/json".toMediaType()
+
+    /**
+     * Streams the breakdown via `:streamGenerateContent?alt=sse`, calling [onPartial] with the
+     * accumulated text as tokens arrive. Streaming keeps data flowing, which matters on relays
+     * that cap long single responses. Falls back to Ok(partial) if the stream dies mid-answer.
+     */
+    fun stream(
+        baseUrl: String,
+        model: String,
+        key: String,
+        prompt: String,
+        secret: String,
+        onPartial: (String) -> Unit,
+    ): AiResult {
+        if (key.isBlank()) return AiResult.Unavailable("no API key configured")
+        val payload = json.encodeToString(
+            GReq.serializer(),
+            GReq(listOf(GContent(listOf(GPart(prompt)))))
+        )
+        val builder = Request.Builder()
+            .url("${baseUrl.trimEnd('/')}/$model:streamGenerateContent?alt=sse")
+            .header("x-goog-api-key", key)
+            .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+        if (secret.isNotBlank()) builder.header("x-relay-secret", secret)
+        val request = builder.build()
+
+        val accumulated = StringBuilder()
+        return try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return AiResult.Unavailable("Gemini HTTP ${response.code}")
+                }
+                val source = response.body.source()
+                while (true) {
+                    val line = source.readUtf8Line() ?: break
+                    if (!line.startsWith("data: ")) continue
+                    val data = line.removePrefix("data: ").trim()
+                    if (data.isEmpty() || data == "[DONE]") continue
+                    val chunk = runCatching {
+                        json.decodeFromString(GResp.serializer(), data)
+                    }.getOrNull() ?: continue
+                    val delta = chunk.candidates.firstOrNull()?.content?.parts
+                        ?.mapNotNull { it.text }
+                        ?.joinToString("")
+                        .orEmpty()
+                    if (delta.isNotEmpty()) {
+                        accumulated.append(delta)
+                        onPartial(accumulated.toString())
+                    }
+                }
+            }
+            val full = accumulated.toString().trim()
+            if (full.isNotBlank()) AiResult.Ok(full) else AiResult.Unavailable("no response text")
+        } catch (e: Exception) {
+            val partial = accumulated.toString().trim()
+            if (partial.isNotBlank()) AiResult.Ok(partial)
+            else AiResult.Unavailable(e.message ?: "network error")
+        }
+    }
 
     /** Two attempts with a generous read window: relayed generations can take tens of seconds. */
     fun explain(baseUrl: String, model: String, key: String, prompt: String, secret: String = ""): AiResult {
