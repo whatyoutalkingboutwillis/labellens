@@ -44,6 +44,7 @@ data class GError(
 )
 
 sealed interface AiResult {
+    data object Pending : AiResult
     data class Ok(val text: String) : AiResult
     data class Unavailable(val reason: String) : AiResult
 }
@@ -52,7 +53,7 @@ object Gemini {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -60,8 +61,18 @@ object Gemini {
     private const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/"
     private val JSON_MEDIA_TYPE = "application/json".toMediaType()
 
+    /** Two short attempts: some routers/ISPs stall POST bodies to AI endpoints; retry recovers fast. */
     fun explain(model: String, apiKey: String, prompt: String): AiResult {
         if (apiKey.isBlank()) return AiResult.Unavailable("no API key configured")
+        var last: AiResult = AiResult.Unavailable("unreachable")
+        repeat(2) {
+            last = postGenerate(model, apiKey, prompt)
+            if (last is AiResult.Ok) return last
+        }
+        return last
+    }
+
+    private fun postGenerate(model: String, apiKey: String, prompt: String): AiResult {
 
         val payload = json.encodeToString(
             GReq.serializer(),

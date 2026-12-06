@@ -52,10 +52,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             when (val off = withContext(Dispatchers.IO) { OpenFoodFacts.lookup(barcode) }) {
                 is OffResult.Found -> {
-                    val ai = withContext(Dispatchers.IO) {
-                        Gemini.explain(geminiModel, geminiKey, buildProductPrompt(off.product))
+                    // Product first — never make the user wait on the AI round-trip.
+                    _state.value = ScanState.Result(barcode, off.product, AiResult.Pending)
+                    viewModelScope.launch {
+                        val ai = withContext(Dispatchers.IO) {
+                            Gemini.explain(geminiModel, geminiKey, buildProductPrompt(off.product))
+                        }
+                        val current = _state.value
+                        if (current is ScanState.Result && current.barcode == barcode) {
+                            _state.value = current.copy(ai = ai)
+                        }
                     }
-                    _state.value = ScanState.Result(barcode, off.product, ai)
                 }
                 is OffResult.NotFound -> _state.value = ScanState.NotFound(barcode)
                 is OffResult.Error -> _state.value = ScanState.Failed(barcode, off.message)

@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -101,6 +102,16 @@ fun ResultScreen(
                             ai.text,
                             style = MaterialTheme.typography.bodyMedium
                         )
+                        is AiResult.Pending -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                            Text(
+                                "AI is decoding the label\u2026",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                         is AiResult.Unavailable -> Text(
                             "AI explanation unavailable (${ai.reason}).\n" +
                                 "Add a Gemini API key in app/res/values/keys.xml to enable it.",
