@@ -10,20 +10,28 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.border
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -37,7 +45,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -54,7 +69,7 @@ import java.util.concurrent.Executors
 private const val TAG = "LabelLens"
 
 @Composable
-fun ScannerScreen(onBarcode: (String) -> Unit) {
+fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -85,7 +100,7 @@ fun ScannerScreen(onBarcode: (String) -> Unit) {
                     ProcessCameraProvider.getInstance(context).get()
                 }
 
-                // CameraX 1.7 can resolve init before its camera registry populates;
+                // CameraX can resolve init before its camera registry populates;
                 // a bind against an empty list throws. Retry with backoff instead of crashing.
                 var bound = false
                 var attempts = 0
@@ -131,17 +146,60 @@ fun ScannerScreen(onBarcode: (String) -> Unit) {
                 }
             }
 
-            // Scan window
-            Box(
+            // Dimmed surroundings with a scan window and animated corner brackets.
+            val pulse by rememberInfiniteTransition(label = "scanPulse").animateFloat(
+                initialValue = 0.35f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    tween(850),
+                    RepeatMode.Reverse
+                ),
+                label = "pulse"
+            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val frameW = 300.dp.toPx()
+                val frameH = 170.dp.toPx()
+                val left = (size.width - frameW) / 2
+                val top = (size.height - frameH) / 2
+                val radius = 24.dp.toPx()
+
+                val window = Path().apply {
+                    fillType = PathFillType.EvenOdd
+                    addRect(Rect(0f, 0f, size.width, size.height))
+                    addRoundRect(
+                        RoundRect(left, top, left + frameW, top + frameH, CornerRadius(radius, radius))
+                    )
+                }
+                drawPath(window, color = Color.Black.copy(alpha = 0.45f))
+
+                val bracketLen = 26.dp.toPx()
+                val stroke = 3.5.dp.toPx()
+                val bracket = Color.White.copy(alpha = 0.25f + 0.65f * pulse)
+                val cap = StrokeCap.Round
+
+                drawLine(bracket, Offset(left, top), Offset(left + bracketLen, top), stroke, cap = cap)
+                drawLine(bracket, Offset(left, top), Offset(left, top + bracketLen), stroke, cap = cap)
+                drawLine(bracket, Offset(left + frameW, top), Offset(left + frameW - bracketLen, top), stroke, cap = cap)
+                drawLine(bracket, Offset(left + frameW, top), Offset(left + frameW, top + bracketLen), stroke, cap = cap)
+                drawLine(bracket, Offset(left, top + frameH), Offset(left + bracketLen, top + frameH), stroke, cap = cap)
+                drawLine(bracket, Offset(left, top + frameH), Offset(left, top + frameH - bracketLen), stroke, cap = cap)
+                drawLine(bracket, Offset(left + frameW, top + frameH), Offset(left + frameW - bracketLen, top + frameH), stroke, cap = cap)
+                drawLine(bracket, Offset(left + frameW, top + frameH), Offset(left + frameW, top + frameH - bracketLen), stroke, cap = cap)
+            }
+
+            Text(
+                text = "Point at a product barcode",
+                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(width = 300.dp, height = 160.dp)
-                    .border(2.dp, Color.White, RoundedCornerShape(16.dp))
+                    .padding(top = 112.dp)
             )
+
             cameraError?.let { msg ->
                 Surface(
                     modifier = Modifier.align(Alignment.Center),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Text(
@@ -151,14 +209,16 @@ fun ScannerScreen(onBarcode: (String) -> Unit) {
                     )
                 }
             }
-            Text(
-                text = "Point at a product barcode",
-                color = Color.White,
-                style = MaterialTheme.typography.bodyLarge,
+
+            FilledTonalIconButton(
+                onClick = onOpenHistory,
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(top = 96.dp)
-            )
+                    .align(Alignment.TopEnd)
+                    .systemBarsPadding()
+                    .padding(16.dp)
+            ) {
+                Icon(Icons.Filled.History, contentDescription = "History")
+            }
         } else {
             Column(
                 modifier = Modifier
@@ -176,6 +236,16 @@ fun ScannerScreen(onBarcode: (String) -> Unit) {
                 Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
                     Text("Grant camera access")
                 }
+            }
+
+            FilledTonalIconButton(
+                onClick = onOpenHistory,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .systemBarsPadding()
+                    .padding(16.dp)
+            ) {
+                Icon(Icons.Filled.History, contentDescription = "History")
             }
         }
 
@@ -195,7 +265,8 @@ private fun ManualBarcodeEntry(onLookup: (String) -> Unit, modifier: Modifier = 
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

@@ -51,36 +51,41 @@ sealed interface AiResult {
 
 object Gemini {
 
+    /** Set `gemini_base_url` in keys.xml to route through a relay (e.g. a Cloudflare Worker). */
+    const val DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
-
-    private const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/"
     private val JSON_MEDIA_TYPE = "application/json".toMediaType()
 
     /** Two short attempts: some routers/ISPs stall POST bodies to AI endpoints; retry recovers fast. */
-    fun explain(model: String, apiKey: String, prompt: String): AiResult {
-        if (apiKey.isBlank()) return AiResult.Unavailable("no API key configured")
+    fun explain(baseUrl: String, model: String, key: String, prompt: String): AiResult {
+        if (key.isBlank()) return AiResult.Unavailable("no API key configured")
         var last: AiResult = AiResult.Unavailable("unreachable")
         repeat(2) {
-            last = postGenerate(model, apiKey, prompt)
+            last = postGenerate(baseUrl, model, key, prompt)
             if (last is AiResult.Ok) return last
         }
         return last
     }
 
-    private fun postGenerate(model: String, apiKey: String, prompt: String): AiResult {
-
+    private fun postGenerate(
+        baseUrl: String,
+        model: String,
+        key: String,
+        prompt: String,
+    ): AiResult {
         val payload = json.encodeToString(
             GReq.serializer(),
             GReq(listOf(GContent(listOf(GPart(prompt)))))
         )
         val request = Request.Builder()
-            .url("$ENDPOINT$model:generateContent")
-            .header("x-goog-api-key", apiKey)
+            .url("${baseUrl.trimEnd('/')}/$model:generateContent")
+            .header("x-goog-api-key", key)
             .post(payload.toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
@@ -114,26 +119,60 @@ fun buildProductPrompt(p: OffProduct): String {
     } else {
         p.allergensTags.joinToString(", ") { it.substringAfter("en:").replace('_', ' ') }
     }
+    val additives = if (p.additivesTags.isEmpty()) {
+        "none listed"
+    } else {
+        p.additivesTags.joinToString(", ") { it.substringAfter("en:").uppercase() }
+    }
     return """
-        You are LabelLens, a food-label explainer. A shopper scanned this product's barcode.
+        You are LabelLens, a food-label explainer. A shopper scanned this product's barcode
+        and wants a thorough, plain-English walkthrough of what they'd be eating or using.
 
         Product: ${p.productName ?: "Unknown"}
         Brand(s): ${p.brands ?: "Unknown"}
         Category: ${p.categories ?: "Unknown"}
+        Size: ${p.quantity ?: "unknown"}
         Nutri-Score: ${p.nutriscoreGrade?.uppercase() ?: "not scored"}
         Declared allergens: $allergens
+        Additive codes in the ingredient list: $additives
+        Nutrition per 100 g: ${buildNutritionLine(p.nutriments)}
         Ingredient list: $ingredients
 
-        Write, in plain English and under 150 words total:
-        1. One line on what this product is.
-        2. "Ingredients decoded": 4-6 short bullets on the notable ingredients. Call out additives
-           with their class (preservative, emulsifier, colour, sweetener, flavouring), plus
-           allergens, caffeine, or high sugar/salt/saturated fat if evident. If the list is short,
-           decode every ingredient instead of padding.
-        3. "Watch out for": allergen or diet-relevant flags only if actually present;
-           otherwise say "Nothing major flagged".
+        Write the following sections in plain English, ~300 words max:
+        1. "What this is" — 1-2 lines.
+        2. "Ingredients decoded" — the heart of the answer: one bullet per notable ingredient
+           explaining what it does (preservative, emulsifier, sweetener, colour, flavouring,
+           thickener, nutrient, etc.), decoding every additive code by its common name and
+           class. Group trivial items (water, salt, sugar) into one line.
+        3. "Nutrition snapshot" — use the numbers above; call out anything notably high or low
+           versus a typical daily reference (2000 kcal, 50 g sugar, 6 g salt, 20 g saturated
+           fat). Skip this section entirely if no nutrition data exists.
+        4. "Watch out for" — allergens and diet-relevant flags (vegetarian/vegan issues like
+           gelatin, E120, rennet; caffeine; alcohol), or "Nothing major flagged".
+        5. "Bottom line" — one honest sentence. Be factual and calm: flag genuinely concerning
+           items, never fear-monger about normal ingredients.
 
         Only use the ingredient list provided; never invent ingredients. If the list is
-        unavailable, say what can and cannot be known from the product name and category.
+        unavailable, say what can and cannot be known from the name, category and nutrition.
     """.trimIndent()
 }
+
+internal fun nutritionPills(n: Nutriments?): List<String> {
+    if (n == null) return emptyList()
+    return buildList {
+        n.energyKcal100g?.let { add("energy ${fmt(it)} kcal") }
+        n.sugars100g?.let { add("sugars ${fmt(it)} g") }
+        n.salt100g?.let { add("salt ${fmt(it)} g") }
+        n.saturatedFat100g?.let { add("saturated fat ${fmt(it)} g") }
+        n.carbohydrates100g?.let { add("carbs ${fmt(it)} g") }
+        n.proteins100g?.let { add("protein ${fmt(it)} g") }
+        n.fiber100g?.let { add("fibre ${fmt(it)} g") }
+        n.fat100g?.let { add("fat ${fmt(it)} g") }
+    }
+}
+
+private fun buildNutritionLine(n: Nutriments?): String =
+    nutritionPills(n).takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: "not available"
+
+private fun fmt(d: Double): String =
+    if (d == d.toLong().toDouble()) d.toLong().toString() else String.format("%.1f", d)

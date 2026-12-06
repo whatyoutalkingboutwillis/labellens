@@ -1,6 +1,7 @@
 package com.raidel.labellens.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,12 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -23,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -30,13 +35,16 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.raidel.labellens.data.AiResult
 import com.raidel.labellens.data.OffProduct
+import com.raidel.labellens.data.nutritionPills
 
 @Composable
 fun ResultScreen(
     barcode: String,
     product: OffProduct,
     ai: AiResult,
-    onScanAgain: () -> Unit
+    source: String,
+    fromHistory: Boolean,
+    onDone: () -> Unit,
 ) {
     Scaffold { inner ->
         Column(
@@ -45,28 +53,34 @@ fun ResultScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Hero
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 AsyncImage(
                     model = product.imageFrontSmallUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(72.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                        .size(96.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = product.productName?.takeIf { it.isNotBlank() } ?: "Unknown product",
+                        text = product.productName?.takeIf { it.isNotBlank() }
+                            ?: "Unknown product",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = product.brands.orEmpty(),
+                        text = listOfNotNull(
+                            product.brands?.takeIf { it.isNotBlank() },
+                            source.takeIf { it.isNotBlank() },
+                        ).joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -75,28 +89,38 @@ fun ResultScreen(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 NutriScoreBadge(product.nutriscoreGrade)
+                product.nutriscoreGrade?.takeIf { it.isNotBlank() }?.let {
+                    Text("Nutri-Score", style = MaterialTheme.typography.labelLarge)
+                }
                 product.quantity?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                    Text("· $it", style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
+            // AI breakdown
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        "AI breakdown",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+                        Text(
+                            "AI breakdown",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     when (ai) {
                         is AiResult.Ok -> Text(
                             ai.text,
@@ -108,7 +132,7 @@ fun ResultScreen(
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp))
                             Text(
-                                "AI is decoding the label\u2026",
+                                "AI is decoding the label…",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -121,27 +145,55 @@ fun ResultScreen(
                 }
             }
 
+            // Nutrition pills
+            val pills = nutritionPills(product.nutriments)
+            if (pills.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    pills.forEach { label ->
+                        AssistChip(onClick = {}, label = { Text(label) })
+                    }
+                }
+            }
+
             product.ingredientsText?.takeIf { it.isNotBlank() }?.let { ingredients ->
-                Section(title = "Ingredients") {
-                    Text(ingredients, style = MaterialTheme.typography.bodyMedium)
+                SectionCard(title = "Ingredients") {
+                    SelectionContainer {
+                        Text(ingredients, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
 
             if (product.allergensTags.isNotEmpty()) {
-                Section(title = "Allergens") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        product.allergensTags.take(6).forEach { tag ->
+                SectionCard(title = "Allergens") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
+                        product.allergensTags.take(8).forEach { tag ->
                             AssistChip(onClick = {}, label = { Text(prettyTag(tag)) })
                         }
                     }
                 }
             }
 
-            Button(
-                onClick = onScanAgain,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Scan again")
+            if (product.additivesTags.isNotEmpty()) {
+                SectionCard(title = "Additives") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
+                        product.additivesTags.take(10).forEach { tag ->
+                            AssistChip(onClick = {}, label = { Text(tag.substringAfter("en:").uppercase()) })
+                        }
+                    }
+                }
+            }
+
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+                Text(if (fromHistory) "Back to history" else "Scan again")
             }
 
             Text(
@@ -154,19 +206,28 @@ fun ResultScreen(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        content()
+private fun SectionCard(title: String, content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            content()
+        }
     }
 }
 
 @Composable
-private fun NutriScoreBadge(grade: String?) {
+internal fun NutriScoreBadge(grade: String?) {
     val letter = grade?.lowercase()?.take(1) ?: return
     val color = when (letter) {
         "a" -> Color(0xFF038141)
@@ -179,7 +240,7 @@ private fun NutriScoreBadge(grade: String?) {
     Box(
         modifier = Modifier
             .size(36.dp)
-            .background(color, CircleShape),
+            .background(color, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         Text(
