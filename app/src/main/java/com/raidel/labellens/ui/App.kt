@@ -1,8 +1,11 @@
 package com.raidel.labellens.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,12 +37,14 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
 
     BackHandler(enabled = state !is ScanState.Scanning) { viewModel.goBack() }
 
-    Crossfade(
-        targetState = ScreenState(screenKey(state), state),
-        animationSpec = tween(220),
+    AnimatedContent(
+        targetState = state,
+        contentKey = { screenKey(it) },
+        transitionSpec = {
+            fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(220))
+        },
         label = "screens",
-    ) { target ->
-        val s = target.state
+    ) { s ->
         when (s) {
             is ScanState.Scanning -> ScannerScreen(
                 onBarcode = viewModel::onBarcode,
@@ -88,15 +93,6 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
             )
         }
     }
-}
-
-/**
- * Crossfade target: equality is screen identity only, so an AI text update inside a
- * Result screen does not re-trigger the fade.
- */
-private data class ScreenState(val key: String, val state: ScanState) {
-    override fun equals(other: Any?): Boolean = other is ScreenState && other.key == key
-    override fun hashCode(): Int = key.hashCode()
 }
 
 private fun screenKey(s: ScanState): String = when (s) {
