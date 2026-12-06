@@ -2,6 +2,7 @@ package com.raidel.labellens.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -46,8 +47,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.raidel.labellens.scan.BarcodeAnalyzer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+
+private const val TAG = "LabelLens"
 
 @Composable
 fun ScannerScreen(onBarcode: (String) -> Unit) {
@@ -70,6 +74,7 @@ fun ScannerScreen(onBarcode: (String) -> Unit) {
 
     val executor = remember { Executors.newSingleThreadExecutor() }
     val previewView = remember { PreviewView(context) }
+    var cameraError by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
@@ -79,21 +84,42 @@ fun ScannerScreen(onBarcode: (String) -> Unit) {
                 val provider = withContext(Dispatchers.IO) {
                     ProcessCameraProvider.getInstance(context).get()
                 }
-                val preview = Preview.Builder().build()
-                preview.setSurfaceProvider(previewView.surfaceProvider)
 
-                val analysis = ImageAnalysis.Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                analysis.setAnalyzer(executor, BarcodeAnalyzer(onBarcode))
+                // CameraX 1.7 can resolve init before its camera registry populates;
+                // a bind against an empty list throws. Retry with backoff instead of crashing.
+                var bound = false
+                var attempts = 0
+                while (!bound && attempts < 10) {
+                    attempts++
+                    val cameras = provider.availableCameraInfos.size
+                    Log.i(TAG, "Camera bind attempt $attempts, cameras available: $cameras")
+                    if (cameras == 0) {
+                        delay(400)
+                        continue
+                    }
+                    try {
+                        val preview = Preview.Builder().build()
+                        preview.setSurfaceProvider(previewView.surfaceProvider)
 
-                provider.unbindAll()
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis
-                )
+                        val analysis = ImageAnalysis.Builder()
+                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                            .build()
+                        analysis.setAnalyzer(executor, BarcodeAnalyzer(onBarcode))
+
+                        provider.unbindAll()
+                        provider.bindToLifecycle(
+                            lifecycleOwner,
+                            CameraSelector.DEFAULT_BACK_CAMERA,
+                            preview,
+                            analysis
+                        )
+                        bound = true
+                    } catch (e: IllegalArgumentException) {
+                        Log.w(TAG, "Camera bind failed: ${e.message}")
+                        delay(400)
+                    }
+                }
+                if (!bound) cameraError = "No camera available. Try reopening the app."
             }
 
             DisposableEffect(Unit) {
@@ -112,6 +138,19 @@ fun ScannerScreen(onBarcode: (String) -> Unit) {
                     .size(width = 300.dp, height = 160.dp)
                     .border(2.dp, Color.White, RoundedCornerShape(16.dp))
             )
+            cameraError?.let { msg ->
+                Surface(
+                    modifier = Modifier.align(Alignment.Center),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer
+                ) {
+                    Text(
+                        msg,
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
             Text(
                 text = "Point at a product barcode",
                 color = Color.White,
