@@ -91,12 +91,16 @@ fun ResultScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                NutriScoreBadge(product.nutriscoreGrade)
-                product.nutriscoreGrade?.takeIf { it.isNotBlank() }?.let {
+                val hasScore = !product.nutriscoreGrade.isNullOrBlank()
+                if (hasScore) {
+                    NutriScoreBadge(product.nutriscoreGrade)
                     Text("Nutri-Score", style = MaterialTheme.typography.labelLarge)
                 }
                 product.quantity?.takeIf { it.isNotBlank() }?.let {
-                    Text("· $it", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        if (hasScore) "· $it" else it,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
 
