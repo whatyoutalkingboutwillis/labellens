@@ -178,10 +178,10 @@ fun ResultScreen(
                 }
             }
 
-            // AI breakdown
+            // AI breakdown — white card, black text: label-paper look, max contrast
             Surface(
                 shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = Color.White,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -192,11 +192,12 @@ fun ResultScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.Black)
                         Text(
                             "AI breakdown",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.Black
                         )
                     }
                     when (ai) {
@@ -215,7 +216,8 @@ fun ResultScreen(
                                     style = MaterialTheme.typography.bodyLarge.copy(
                                         fontSize = 17.sp,
                                         lineHeight = 24.sp
-                                    )
+                                    ),
+                                    color = Color(0xFF111111)
                                 )
                                 if (ai is AiResult.Streaming) {
                                     Row(
@@ -224,12 +226,13 @@ fun ResultScreen(
                                     ) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(14.dp),
-                                            strokeWidth = 2.dp
+                                            strokeWidth = 2.dp,
+                                            color = Color(0xFF111111)
                                         )
                                         Text(
                                             "typing…",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            color = Color(0xFF444444)
                                         )
                                     }
                                 }
@@ -249,7 +252,7 @@ fun ResultScreen(
                             "AI explanation unavailable (${ai.reason}).\n" +
                                 "Check Settings for the API key and relay configuration.",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = Color(0xFF111111)
                         )
                     }
                 }
