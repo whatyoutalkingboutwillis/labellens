@@ -142,10 +142,11 @@ fun ResultScreen(
                                 else -> ""
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                // Models emit markdown; strip the bold markers for plain display.
-                                // 17sp / 24sp line height: readable at arm's length.
+                                // Models emit markdown; strip bold markers, pretty-print bullets.
                                 Text(
-                                    text.replace("**", ""),
+                                    text
+                                        .replace("**", "")
+                                        .replace(Regex("(?m)^\\*\\s*"), "•  "),
                                     style = MaterialTheme.typography.bodyLarge.copy(
                                         fontSize = 17.sp,
                                         lineHeight = 24.sp
