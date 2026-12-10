@@ -20,17 +20,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -53,7 +56,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,7 +74,7 @@ import java.util.concurrent.Executors
 private const val TAG = "LabelLens"
 
 @Composable
-fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit) {
+fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -150,10 +155,7 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit) {
             val pulse by rememberInfiniteTransition(label = "scanPulse").animateFloat(
                 initialValue = 0.35f,
                 targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    tween(850),
-                    RepeatMode.Reverse
-                ),
+                animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse),
                 label = "pulse"
             )
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -195,30 +197,6 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit) {
                     .align(Alignment.Center)
                     .padding(top = 112.dp)
             )
-
-            cameraError?.let { msg ->
-                Surface(
-                    modifier = Modifier.align(Alignment.Center),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.errorContainer
-                ) {
-                    Text(
-                        msg,
-                        modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-            }
-
-            FilledTonalIconButton(
-                onClick = onOpenHistory,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .systemBarsPadding()
-                    .padding(16.dp)
-            ) {
-                Icon(Icons.Filled.History, contentDescription = "History")
-            }
         } else {
             Column(
                 modifier = Modifier
@@ -237,15 +215,21 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit) {
                     Text("Grant camera access")
                 }
             }
+        }
 
-            FilledTonalIconButton(
-                onClick = onOpenHistory,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .systemBarsPadding()
-                    .padding(16.dp)
+        ScannerHeader(onOpenHistory, onOpenSettings)
+
+        cameraError?.takeIf { !hasCameraPermission }?.let { msg ->
+            Surface(
+                modifier = Modifier.align(Alignment.Center),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.errorContainer
             ) {
-                Icon(Icons.Filled.History, contentDescription = "History")
+                Text(
+                    msg,
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
             }
         }
 
@@ -255,6 +239,41 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit) {
                 .align(Alignment.BottomCenter)
                 .systemBarsPadding()
         )
+    }
+}
+
+@Composable
+private fun ScannerHeader(onOpenHistory: () -> Unit, onOpenSettings: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .systemBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "LabelLens",
+            color = Color.White,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.weight(1f))
+        HeaderIconButton(Icons.Filled.History, "History", onOpenHistory)
+        Spacer(Modifier.width(10.dp))
+        HeaderIconButton(Icons.Filled.Settings, "Settings", onOpenSettings)
+    }
+}
+
+@Composable
+private fun HeaderIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.45f)
+    ) {
+        Box(modifier = Modifier.padding(10.dp)) {
+            Icon(icon, contentDescription = description, tint = Color.White)
+        }
     }
 }
 

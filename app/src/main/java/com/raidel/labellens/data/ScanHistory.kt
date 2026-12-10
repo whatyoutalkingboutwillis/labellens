@@ -56,6 +56,11 @@ class ScanHistoryStore(context: android.content.Context) {
         runCatching { file.writeText(json.encodeToString(ListSerializer(ScanHistoryEntry.serializer()), list)) }
     }
 
+    suspend fun clear() = mutex.withLock {
+        cache = mutableListOf()
+        runCatching { file.delete() }
+    }
+
     private companion object {
         const val MAX = 200
     }

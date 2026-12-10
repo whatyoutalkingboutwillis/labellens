@@ -10,6 +10,7 @@ import com.raidel.labellens.data.OffResult
 import com.raidel.labellens.data.ProductLookup
 import com.raidel.labellens.data.ScanHistoryEntry
 import com.raidel.labellens.data.ScanHistoryStore
+import com.raidel.labellens.data.SettingsStore
 import com.raidel.labellens.data.buildProductPrompt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,18 +31,31 @@ sealed interface ScanState {
     ) : ScanState
     data class NotFound(val barcode: String) : ScanState
     data class Failed(val barcode: String, val message: String) : ScanState
+    data object Settings : ScanState
     data object History : ScanState
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val geminiKey: String = app.getString(R.string.gemini_api_key)
-    private val geminiModel: String = app.getString(R.string.gemini_model)
-    private val geminiBase: String =
-        app.getString(R.string.gemini_base_url).ifBlank { Gemini.DEFAULT_BASE_URL }
-    private val geminiSecret: String = app.getString(R.string.gemini_relay_secret)
-
+    private val settingsStore = SettingsStore(app)
     private val historyStore = ScanHistoryStore(app)
+
+    data class SettingsState(
+        val apiKey: String,
+        val model: String,
+        val baseUrl: String,
+        val relaySecret: String,
+    )
+
+    private fun loadSettings() = SettingsState(
+        apiKey = settingsStore.effectiveApiKey(),
+        model = settingsStore.effectiveModel(),
+        baseUrl = settingsStore.effectiveBaseUrl(),
+        relaySecret = settingsStore.effectiveSecret(),
+    )
+
+    private val _settings = MutableStateFlow(loadSettings())
+    val settingsState: StateFlow<SettingsState> = _settings.asStateFlow()
 
     private val _state = MutableStateFlow<ScanState>(ScanState.Scanning)
     val state: StateFlow<ScanState> = _state.asStateFlow()
@@ -52,8 +66,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Fires repeatedly while a code is in view; only the first hit per idle state acts. */
     fun onBarcode(barcode: String) {
         when (_state.value) {
-            is ScanState.Loading, is ScanState.Result,
-            is ScanState.NotFound, is ScanState.Failed, is ScanState.History -> return
+            is ScanState.Loading, is ScanState.Result, is ScanState.NotFound,
+            is ScanState.Failed, is ScanState.Settings, is ScanState.History -> return
             is ScanState.Scanning -> lookup(barcode)
         }
     }
@@ -86,6 +100,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun retry(barcode: String) = lookup(barcode)
 
+    fun openSettings() {
+        _settings.value = loadSettings()
+        _state.value = ScanState.Settings
+    }
+
+    fun saveSettings(apiKey: String, model: String, baseUrl: String, relaySecret: String) {
+        settingsStore.save(apiKey, model, baseUrl, relaySecret)
+        _settings.value = loadSettings()
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch {
+            historyStore.clear()
+            _historyEntries.value = emptyList()
+        }
+    }
+
     /** Safe from any thread; only live results for this barcode are updated. */
     private fun updateAi(barcode: String, ai: AiResult) {
         val current = _state.value
@@ -108,8 +139,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     viewModelScope.launch {
                         val ai = withContext(Dispatchers.IO) {
                             Gemini.stream(
-                                geminiBase, geminiModel, geminiKey,
-                                buildProductPrompt(off.product), geminiSecret
+                                settingsStore.effectiveBaseUrl(),
+                                settingsStore.effectiveModel(),
+                                settingsStore.effectiveApiKey(),
+                                buildProductPrompt(off.product),
+                                settingsStore.effectiveSecret()
                             ) { partial -> updateAi(barcode, AiResult.Streaming(partial)) }
                         }
                         updateAi(barcode, ai)

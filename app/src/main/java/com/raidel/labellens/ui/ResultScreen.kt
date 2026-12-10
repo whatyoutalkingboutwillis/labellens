@@ -1,13 +1,16 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.raidel.labellens.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.raidel.labellens.data.AiResult
 import com.raidel.labellens.data.OffProduct
@@ -55,37 +59,42 @@ fun ResultScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Hero
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            // Hero image — full width, big enough to read the label
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                AsyncImage(
-                    model = product.imageFrontSmallUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                Box(
                     modifier = Modifier
-                        .size(96.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = product.productName?.takeIf { it.isNotBlank() }
-                            ?: "Unknown product",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = listOfNotNull(
-                            product.brands?.takeIf { it.isNotBlank() },
-                            source.takeIf { it.isNotBlank() },
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AsyncImage(
+                        model = product.imageFrontSmallUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp)
                     )
                 }
             }
+
+            Text(
+                text = product.productName?.takeIf { it.isNotBlank() } ?: "Unknown product",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = listOfNotNull(
+                    product.brands?.takeIf { it.isNotBlank() },
+                    source.takeIf { it.isNotBlank() },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +143,14 @@ fun ResultScreen(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 // Models emit markdown; strip the bold markers for plain display.
-                                Text(text.replace("**", ""), style = MaterialTheme.typography.bodyMedium)
+                                // 17sp / 24sp line height: readable at arm's length.
+                                Text(
+                                    text.replace("**", ""),
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontSize = 17.sp,
+                                        lineHeight = 24.sp
+                                    )
+                                )
                                 if (ai is AiResult.Streaming) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -165,19 +181,20 @@ fun ResultScreen(
                         }
                         is AiResult.Unavailable -> Text(
                             "AI explanation unavailable (${ai.reason}).\n" +
-                                "Add a Gemini API key in app/res/values/keys.xml to enable it.",
-                            style = MaterialTheme.typography.bodyMedium
+                                "Check Settings for the API key and relay configuration.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                 }
             }
 
-            // Nutrition pills
+            // Nutrition pills — wrapped, everything visible without scrolling
             val pills = nutritionPills(product.nutriments)
             if (pills.isNotEmpty()) {
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     pills.forEach { label ->
                         AssistChip(onClick = {}, label = { Text(label) })
@@ -195,9 +212,9 @@ fun ResultScreen(
 
             if (product.allergensTags.isNotEmpty()) {
                 SectionCard(title = "Allergens") {
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         product.allergensTags.take(8).forEach { tag ->
                             AssistChip(onClick = {}, label = { Text(prettyTag(tag)) })
@@ -208,11 +225,11 @@ fun ResultScreen(
 
             if (product.additivesTags.isNotEmpty()) {
                 SectionCard(title = "Additives") {
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        product.additivesTags.take(10).forEach { tag ->
+                        product.additivesTags.take(12).forEach { tag ->
                             AssistChip(onClick = {}, label = { Text(tag.substringAfter("en:").uppercase()) })
                         }
                     }

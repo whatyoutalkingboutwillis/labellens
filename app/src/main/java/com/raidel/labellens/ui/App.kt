@@ -49,6 +49,7 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
             is ScanState.Scanning -> ScannerScreen(
                 onBarcode = viewModel::onBarcode,
                 onOpenHistory = viewModel::openHistory,
+                onOpenSettings = viewModel::openSettings,
             )
 
             is ScanState.Loading -> StatusScreen(
@@ -91,6 +92,19 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
                 onOpen = viewModel::openHistoryEntry,
                 onBack = viewModel::backToScanner,
             )
+
+            is ScanState.Settings -> {
+                val settings by viewModel.settingsState.collectAsState()
+                SettingsScreen(
+                    apiKey = settings.apiKey,
+                    model = settings.model,
+                    baseUrl = settings.baseUrl,
+                    relaySecret = settings.relaySecret,
+                    onSave = viewModel::saveSettings,
+                    onClearHistory = viewModel::clearHistory,
+                    onBack = viewModel::backToScanner,
+                )
+            }
         }
     }
 }
@@ -101,6 +115,7 @@ private fun screenKey(s: ScanState): String = when (s) {
     is ScanState.Result -> "result/${s.barcode}/${s.fromHistory}"
     is ScanState.NotFound -> "notfound/${s.barcode}"
     is ScanState.Failed -> "failed/${s.barcode}"
+    is ScanState.Settings -> "settings"
     is ScanState.History -> "history"
 }
 

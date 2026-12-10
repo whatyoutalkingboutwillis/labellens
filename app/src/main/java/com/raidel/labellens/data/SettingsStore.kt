@@ -1,0 +1,39 @@
+package com.raidel.labellens.data
+
+import android.content.Context
+import com.raidel.labellens.R
+
+/**
+ * Runtime settings (Settings screen). Preferences win; keys.xml values are the baked fallback
+ * so a fresh install works before anyone opens Settings.
+ */
+class SettingsStore(context: Context) {
+
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("label_lens_settings", Context.MODE_PRIVATE)
+
+    fun effectiveApiKey(): String =
+        prefs.getString("gemini_api_key", null)?.takeIf { it.isNotBlank() }
+            ?: app.getString(R.string.gemini_api_key)
+
+    fun effectiveModel(): String =
+        prefs.getString("gemini_model", null)?.takeIf { it.isNotBlank() }
+            ?: app.getString(R.string.gemini_model).ifBlank { "gemini-3.5-flash-lite" }
+
+    fun effectiveBaseUrl(): String =
+        prefs.getString("gemini_base_url", null)?.takeIf { it.isNotBlank() }
+            ?: app.getString(R.string.gemini_base_url).ifBlank { Gemini.DEFAULT_BASE_URL }
+
+    fun effectiveSecret(): String =
+        prefs.getString("gemini_relay_secret", null)?.takeIf { it.isNotBlank() }
+            ?: app.getString(R.string.gemini_relay_secret)
+
+    fun save(apiKey: String, model: String, baseUrl: String, relaySecret: String) {
+        prefs.edit()
+            .putString("gemini_api_key", apiKey.trim())
+            .putString("gemini_model", model.trim())
+            .putString("gemini_base_url", baseUrl.trim())
+            .putString("gemini_relay_secret", relaySecret.trim())
+            .apply()
+    }
+}
