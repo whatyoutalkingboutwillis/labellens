@@ -159,8 +159,8 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpen
                 label = "pulse"
             )
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val frameW = 300.dp.toPx()
-                val frameH = 170.dp.toPx()
+                val frameW = size.width * 0.86f
+                val frameH = minOf(frameW * 0.62f, size.height * 0.42f)
                 val left = (size.width - frameW) / 2
                 val top = (size.height - frameH) / 2
                 val radius = 24.dp.toPx()
@@ -195,7 +195,7 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpen
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(top = 112.dp)
+                    .padding(top = 200.dp)
             )
         } else {
             Column(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -123,7 +124,6 @@ private fun HistoryCard(entry: ScanHistoryEntry, onClick: () -> Unit) {
                     text = listOfNotNull(
                         entry.product.brands?.takeIf { it.isNotBlank() },
                         entry.source,
-                        timeAgo(entry.timestamp),
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -131,7 +131,33 @@ private fun HistoryCard(entry: ScanHistoryEntry, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            NutriScoreBadge(entry.product.nutriscoreGrade)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                verdictFor(entry.product.nutriscoreGrade)?.let { v ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(v.color, CircleShape)
+                        )
+                        Text(
+                            v.word,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Text(
+                    timeAgo(entry.timestamp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

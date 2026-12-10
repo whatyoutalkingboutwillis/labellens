@@ -22,14 +22,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -131,16 +134,47 @@ fun ResultScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val hasScore = !product.nutriscoreGrade.isNullOrBlank()
-                if (hasScore) {
+                val verdict = verdictFor(product.nutriscoreGrade)
+                if (verdict != null) {
                     NutriScoreBadge(product.nutriscoreGrade)
                     Text("Nutri-Score", style = MaterialTheme.typography.labelLarge)
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(verdict.color, CircleShape)
+                    )
+                    Text(
+                        verdict.word,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
                 product.quantity?.takeIf { it.isNotBlank() }?.let {
                     Text(
-                        if (hasScore) "· $it" else it,
+                        if (verdict != null) "· $it" else it,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                }
+            }
+
+            // Quick take — the Yuka pattern: reassure first, warn second, instantly scannable
+            val flags = nutritionFlags(product)
+            if (flags.isNotEmpty()) {
+                SectionCard(title = "Quick take") {
+                    flags.forEach { (positive, text) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                if (positive) Icons.Filled.CheckCircle else Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = if (positive) Color(0xFF038141) else Color(0xFFEE8100),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(text, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
             }
 
@@ -360,6 +394,54 @@ private fun ZoomableProductImage(model: Any?) {
     }
 }
 
+internal data class Verdict(val word: String, val color: Color)
+
+internal fun verdictFor(grade: String?): Verdict? = when (grade?.lowercase()?.take(1)) {
+    "a" -> Verdict("Excellent", Color(0xFF038141))
+    "b" -> Verdict("Good", Color(0xFF85BB2F))
+    "c" -> Verdict("Decent", Color(0xFFFECB02))
+    "d" -> Verdict("Mediocre", Color(0xFFEE8100))
+    "e" -> Verdict("Bad", Color(0xFFE63E11))
+    else -> null
+}
+
+internal fun nutritionFlags(p: OffProduct): List<Pair<Boolean, String>> {
+    // (isPositive, text) rows for the Quick take card; UK FSA per-100g thresholds.
+    val rows = mutableListOf<Pair<Boolean, String>>()
+    val n = p.nutriments
+    if (p.additivesTags.isEmpty()) rows.add(true to "No additives declared")
+    n?.sugars100g?.let {
+        when {
+            it < 5f -> rows.add(true to "Low sugar (${fmt(it)} g / 100 g)")
+            it > 22.5f -> rows.add(false to "High sugar (${fmt(it)} g / 100 g)")
+        }
+    }
+    n?.salt100g?.let {
+        when {
+            it < 0.3f -> rows.add(true to "Low salt (${fmt(it)} g / 100 g)")
+            it > 1.5f -> rows.add(false to "High salt (${fmt(it)} g / 100 g)")
+        }
+    }
+    n?.saturatedFat100g?.let {
+        when {
+            it < 1.5f -> rows.add(true to "Low saturated fat (${fmt(it)} g / 100 g)")
+            it > 5f -> rows.add(false to "High saturated fat (${fmt(it)} g / 100 g)")
+        }
+    }
+    n?.fiber100g?.takeIf { it > 3f }?.let { rows.add(true to "Good fibre (${fmt(it)} g / 100 g)") }
+    n?.proteins100g?.takeIf { it > 10f }?.let { rows.add(true to "High protein (${fmt(it)} g / 100 g)") }
+    if (p.allergensTags.isNotEmpty()) {
+        rows.add(false to "Contains: " + p.allergensTags.joinToString(", ") { prettyTag(it) })
+    }
+    return rows
+}
+
+private fun fmt(d: Double): String =
+    if (d == d.toLong().toDouble()) d.toLong().toString() else String.format("%.1f", d)
+
+private fun prettyTag(tag: String): String =
+    tag.substringAfter("en:").replace('_', ' ').replaceFirstChar { it.uppercase() }
+
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Surface(
@@ -407,5 +489,3 @@ internal fun NutriScoreBadge(grade: String?) {
     }
 }
 
-private fun prettyTag(tag: String): String =
-    tag.substringAfter("en:").replace('_', ' ').replaceFirstChar { it.uppercase() }
