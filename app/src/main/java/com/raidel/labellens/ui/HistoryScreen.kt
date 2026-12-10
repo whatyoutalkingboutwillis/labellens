@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.raidel.labellens.data.ScanHistoryEntry
+import com.raidel.labellens.data.bestVerdict
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -209,7 +210,7 @@ private fun HistoryCard(entry: ScanHistoryEntry, onClick: () -> Unit) {
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                verdictFor(entry.product.nutriscoreGrade)?.let { v ->
+                bestVerdict(entry.product)?.let { v ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)

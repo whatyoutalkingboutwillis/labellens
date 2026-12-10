@@ -235,6 +235,3 @@ internal fun nutritionPills(n: Nutriments?): List<String> {
 
 private fun buildNutritionLine(n: Nutriments?): String =
     nutritionPills(n).takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: "not available"
-
-private fun fmt(d: Double): String =
-    if (d == d.toLong().toDouble()) d.toLong().toString() else String.format("%.1f", d)

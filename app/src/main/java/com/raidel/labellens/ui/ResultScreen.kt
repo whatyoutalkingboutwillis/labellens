@@ -63,7 +63,11 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.raidel.labellens.data.AiResult
 import com.raidel.labellens.data.OffProduct
+import com.raidel.labellens.data.computeLensScore
+import com.raidel.labellens.data.nutritionFlags
 import com.raidel.labellens.data.nutritionPills
+import com.raidel.labellens.data.prettyTag
+import com.raidel.labellens.data.verdictFor
 
 @Composable
 fun ResultScreen(
@@ -130,14 +134,21 @@ fun ResultScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            val officialVerdict = verdictFor(product.nutriscoreGrade)
+            val lensScore = if (officialVerdict == null) computeLensScore(product) else null
+            val verdict = officialVerdict ?: lensScore?.verdict
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val verdict = verdictFor(product.nutriscoreGrade)
                 if (verdict != null) {
-                    NutriScoreBadge(product.nutriscoreGrade)
-                    Text("Nutri-Score", style = MaterialTheme.typography.labelLarge)
+                    if (officialVerdict != null) {
+                        NutriScoreBadge(product.nutriscoreGrade)
+                        Text("Nutri-Score", style = MaterialTheme.typography.labelLarge)
+                    } else {
+                        lensScore?.let { ScoreRing(it.value, it.verdict.color) }
+                        Text("LensScore", style = MaterialTheme.typography.labelLarge)
+                    }
                     Box(
                         modifier = Modifier
                             .size(10.dp)
@@ -155,6 +166,14 @@ fun ResultScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
+            }
+            if (officialVerdict == null && lensScore != null) {
+                Text(
+                    "No official Nutri-Score for this product — score computed from its " +
+                        "nutrition facts and additives.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // Quick take — the Yuka pattern: reassure first, warn second, instantly scannable
@@ -397,54 +416,6 @@ private fun ZoomableProductImage(model: Any?) {
     }
 }
 
-internal data class Verdict(val word: String, val color: Color)
-
-internal fun verdictFor(grade: String?): Verdict? = when (grade?.lowercase()?.take(1)) {
-    "a" -> Verdict("Excellent", Color(0xFF038141))
-    "b" -> Verdict("Good", Color(0xFF85BB2F))
-    "c" -> Verdict("Decent", Color(0xFFFECB02))
-    "d" -> Verdict("Mediocre", Color(0xFFEE8100))
-    "e" -> Verdict("Bad", Color(0xFFE63E11))
-    else -> null
-}
-
-internal fun nutritionFlags(p: OffProduct): List<Pair<Boolean, String>> {
-    // (isPositive, text) rows for the Quick take card; UK FSA per-100g thresholds.
-    val rows = mutableListOf<Pair<Boolean, String>>()
-    val n = p.nutriments
-    if (p.additivesTags.isEmpty()) rows.add(true to "No additives declared")
-    n?.sugars100g?.let {
-        when {
-            it < 5f -> rows.add(true to "Low sugar (${fmt(it)} g / 100 g)")
-            it > 22.5f -> rows.add(false to "High sugar (${fmt(it)} g / 100 g)")
-        }
-    }
-    n?.salt100g?.let {
-        when {
-            it < 0.3f -> rows.add(true to "Low salt (${fmt(it)} g / 100 g)")
-            it > 1.5f -> rows.add(false to "High salt (${fmt(it)} g / 100 g)")
-        }
-    }
-    n?.saturatedFat100g?.let {
-        when {
-            it < 1.5f -> rows.add(true to "Low saturated fat (${fmt(it)} g / 100 g)")
-            it > 5f -> rows.add(false to "High saturated fat (${fmt(it)} g / 100 g)")
-        }
-    }
-    n?.fiber100g?.takeIf { it > 3f }?.let { rows.add(true to "Good fibre (${fmt(it)} g / 100 g)") }
-    n?.proteins100g?.takeIf { it > 10f }?.let { rows.add(true to "High protein (${fmt(it)} g / 100 g)") }
-    if (p.allergensTags.isNotEmpty()) {
-        rows.add(false to "Contains: " + p.allergensTags.joinToString(", ") { prettyTag(it) })
-    }
-    return rows
-}
-
-private fun fmt(d: Double): String =
-    if (d == d.toLong().toDouble()) d.toLong().toString() else String.format("%.1f", d)
-
-private fun prettyTag(tag: String): String =
-    tag.substringAfter("en:").replace('_', ' ').replaceFirstChar { it.uppercase() }
-
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Surface(
@@ -467,7 +438,25 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun NutriScoreBadge(grade: String?) {
+private fun ScoreRing(score: Int, color: Color) {
+    Box(contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            progress = { score / 100f },
+            modifier = Modifier.size(36.dp),
+            strokeWidth = 4.dp,
+            color = color,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+        )
+        Text(
+            score.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun NutriScoreBadge(grade: String?) {
     val letter = grade?.lowercase()?.take(1) ?: return
     val color = when (letter) {
         "a" -> Color(0xFF038141)
