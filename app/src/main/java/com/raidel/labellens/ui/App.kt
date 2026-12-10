@@ -66,6 +66,9 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
                 ai = s.ai,
                 source = s.source,
                 fromHistory = s.fromHistory,
+                onHome = viewModel::backToScanner,
+                onOpenHistory = viewModel::openHistory,
+                onOpenSettings = viewModel::openSettings,
                 onDone = viewModel::goBack,
             )
 
