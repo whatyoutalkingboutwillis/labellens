@@ -65,6 +65,11 @@ fun computeLensScore(p: OffProduct): LensScore? {
     n.fiber100g?.takeIf { it > 3 }?.let { score += 5 }
     n.proteins100g?.takeIf { it > 10 }?.let { score += 5 }
 
+    // Incomplete nutrition = capped confidence: never award Excellent/Good on a guess.
+    if (n.sugars100g == null || n.salt100g == null || n.saturatedFat100g == null) {
+        score = minOf(score, 59)
+    }
+
     val v = score.coerceIn(0, 100)
     val verdict = when {
         v >= 80 -> Verdict("Excellent", Color(0xFF038141))
@@ -107,6 +112,9 @@ internal fun nutritionFlags(p: OffProduct): List<Pair<Boolean, String>> {
     n?.proteins100g?.takeIf { it > 10f }?.let { rows.add(true to "High protein (${fmt(it)} g / 100 g)") }
     if (p.allergensTags.isNotEmpty()) {
         rows.add(false to "Contains: " + p.allergensTags.joinToString(", ") { prettyTag(it) })
+    }
+    if (n != null && n.sugars100g == null) {
+        rows.add(false to "Sugar content not declared in the database")
     }
     return rows
 }
