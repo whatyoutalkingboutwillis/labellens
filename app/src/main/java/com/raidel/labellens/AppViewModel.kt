@@ -8,6 +8,7 @@ import com.raidel.labellens.data.Gemini
 import com.raidel.labellens.data.OffProduct
 import com.raidel.labellens.data.OffResult
 import com.raidel.labellens.data.ProductLookup
+import com.raidel.labellens.data.ProfileStore
 import com.raidel.labellens.data.ScanHistoryEntry
 import com.raidel.labellens.data.ScanHistoryStore
 import com.raidel.labellens.data.SettingsStore
@@ -38,6 +39,7 @@ sealed interface ScanState {
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settingsStore = SettingsStore(app)
+    private val profileStore = ProfileStore(app)
     private val historyStore = ScanHistoryStore(app)
 
     data class SettingsState(
@@ -130,6 +132,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             refreshHistory()
         }
     }
+
+    fun personalFlagsFor(p: OffProduct): List<String> = profileStore.personalizedFlags(p)
+
+    fun profileName(): String = profileStore.name()
+
+    fun profileDiets(): Set<String> = profileStore.diets()
+
+    fun saveProfile(name: String, diets: Set<String>) = profileStore.save(name, diets)
 
     /** Safe from any thread; only live results for this barcode are updated. */
     private fun updateAi(barcode: String, ai: AiResult) {

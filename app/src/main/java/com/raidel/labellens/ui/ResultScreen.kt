@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
@@ -79,6 +80,7 @@ fun ResultScreen(
     ai: AiResult,
     source: String,
     fromHistory: Boolean,
+    personalFlags: List<String> = emptyList(),
     onHome: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -179,10 +181,29 @@ fun ResultScreen(
                 )
             }
 
-            // Quick take — the Yuka pattern: reassure first, warn second, instantly scannable
+            // Quick take — personal flags first (your profile), then the Yuka-style
+            // reassure-first facts, all instantly scannable.
             val flags = nutritionFlags(product)
-            if (flags.isNotEmpty()) {
+            if (personalFlags.isNotEmpty() || flags.isNotEmpty()) {
                 SectionCard(title = "Quick take") {
+                    personalFlags.forEach { text ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Person,
+                                contentDescription = null,
+                                tint = Color(0xFFB91C1C),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                     flags.forEach { (positive, text) ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

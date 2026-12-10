@@ -4,6 +4,7 @@ package com.raidel.labellens.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,14 +31,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.raidel.labellens.data.DIET_OPTIONS
 
 @Composable
 fun SettingsScreen(
+    profileName: String,
+    profileDiets: Set<String>,
     apiKey: String,
     model: String,
     baseUrl: String,
     relaySecret: String,
     onSave: (apiKey: String, model: String, baseUrl: String, relaySecret: String) -> Unit,
+    onSaveProfile: (name: String, diets: Set<String>) -> Unit,
     onClearHistory: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -45,6 +51,9 @@ fun SettingsScreen(
     var url by remember { mutableStateOf(baseUrl) }
     var sec by remember { mutableStateOf(relaySecret) }
     var saved by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf(profileName) }
+    var diets by remember { mutableStateOf(profileDiets) }
+    var profileSaved by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -67,11 +76,59 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
+                "Your profile — stored on this device. These power the personal flags on every scan.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(30); profileSaved = false },
+                label = { Text("Your name (optional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "What should LabelLens watch for?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DIET_OPTIONS.forEach { opt ->
+                    FilterChip(
+                        selected = opt.id in diets,
+                        onClick = {
+                            diets = if (opt.id in diets) diets - opt.id else diets + opt.id
+                            profileSaved = false
+                        },
+                        label = { Text(opt.label) }
+                    )
+                }
+            }
+            Button(
+                onClick = {
+                    onSaveProfile(name, diets)
+                    profileSaved = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Save profile")
+            }
+            if (profileSaved) {
+                Text(
+                    "Profile saved ✓ — applies from your next scan.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Text(
                 "AI configuration — used on the next scan. Leave blank to fall back to the baked-in defaults.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it.trim(); saved = false },

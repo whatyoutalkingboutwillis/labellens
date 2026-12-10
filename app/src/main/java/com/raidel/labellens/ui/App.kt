@@ -66,6 +66,7 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
                 ai = s.ai,
                 source = s.source,
                 fromHistory = s.fromHistory,
+                personalFlags = viewModel.personalFlagsFor(s.product),
                 onHome = viewModel::backToScanner,
                 onOpenHistory = viewModel::openHistory,
                 onOpenSettings = viewModel::openSettings,
@@ -101,11 +102,14 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
             is ScanState.Settings -> {
                 val settings by viewModel.settingsState.collectAsState()
                 SettingsScreen(
+                    profileName = viewModel.profileName(),
+                    profileDiets = viewModel.profileDiets(),
                     apiKey = settings.apiKey,
                     model = settings.model,
                     baseUrl = settings.baseUrl,
                     relaySecret = settings.relaySecret,
                     onSave = viewModel::saveSettings,
+                    onSaveProfile = viewModel::saveProfile,
                     onClearHistory = viewModel::clearHistory,
                     onBack = viewModel::backToScanner,
                 )
