@@ -23,8 +23,8 @@ class MainActivity : ComponentActivity() {
                 if (onboarded) {
                     LabelLensApp()
                 } else {
-                    OnboardingScreen(onFinished = {
-                        profileStore.completeOnboarding()
+                    OnboardingScreen(onFinished = { name, diets ->
+                        profileStore.save(name, diets)
                         onboarded = true
                     })
                 }

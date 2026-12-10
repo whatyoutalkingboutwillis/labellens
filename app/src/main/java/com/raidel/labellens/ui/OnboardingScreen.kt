@@ -55,7 +55,7 @@ private val BRAND_GREEN = Color(0xFF34D399)
 private val BRAND_DARK = Color(0xFF0B1220)
 
 @Composable
-fun OnboardingScreen(onFinished: () -> Unit) {
+fun OnboardingScreen(onFinished: (name: String, diets: Set<String>) -> Unit) {
     val pagerState = rememberPagerState(pageCount = { 4 })
 
     Scaffold { inner ->
@@ -72,7 +72,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onFinished) {
+                TextButton(onClick = { onFinished("", emptySet()) }) {
                     Text("Skip", color = Color.White)
                 }
             }
@@ -145,7 +145,7 @@ private fun AiPage() {
 }
 
 @Composable
-private fun ProfilePage(onFinished: () -> Unit) {
+private fun ProfilePage(onFinished: (name: String, diets: Set<String>) -> Unit) {
     var name by remember { mutableStateOf("") }
     var diets by remember { mutableStateOf(emptySet<String>()) }
 
@@ -198,7 +198,7 @@ private fun ProfilePage(onFinished: () -> Unit) {
             }
         }
         Button(
-            onClick = onFinished,
+            onClick = { onFinished(name, diets) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Start scanning")

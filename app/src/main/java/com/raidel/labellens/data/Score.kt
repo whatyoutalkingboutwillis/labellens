@@ -29,6 +29,11 @@ fun computeLensScore(p: OffProduct): LensScore? {
     ).any { it != null }
     if (!hasData) return null
 
+    // Saturated fat can never exceed total fat, so a declared low total fat PROVES
+    // the (undeclared) saturated fat is also low — stand in for it instead of
+    // capping the score for data we can actually bound.
+    val effectiveSatfat = n.saturatedFat100g ?: n.fat100g?.takeIf { it <= 1.5 }
+
     var score = 100
     n.sugars100g?.let {
         score -= when {
@@ -46,7 +51,7 @@ fun computeLensScore(p: OffProduct): LensScore? {
             else -> 0
         }
     }
-    n.saturatedFat100g?.let {
+    effectiveSatfat?.let {
         score -= when {
             it > 5 -> 20
             it > 2 -> 12
@@ -66,7 +71,7 @@ fun computeLensScore(p: OffProduct): LensScore? {
     n.proteins100g?.takeIf { it > 10 }?.let { score += 5 }
 
     // Incomplete nutrition = capped confidence: never award Excellent/Good on a guess.
-    if (n.sugars100g == null || n.salt100g == null || n.saturatedFat100g == null) {
+    if (n.sugars100g == null || n.salt100g == null || effectiveSatfat == null) {
         score = minOf(score, 59)
     }
 
