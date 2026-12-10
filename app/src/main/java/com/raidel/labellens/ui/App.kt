@@ -93,6 +93,8 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
             is ScanState.History -> HistoryScreen(
                 entries = viewModel.historyEntries.collectAsState().value,
                 onOpen = viewModel::openHistoryEntry,
+                onRemove = viewModel::removeHistoryEntry,
+                onUndoRemove = viewModel::undoRemoveHistoryEntry,
                 onBack = viewModel::backToScanner,
             )
 

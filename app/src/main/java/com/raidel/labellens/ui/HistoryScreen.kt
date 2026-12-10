@@ -18,14 +18,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -34,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.raidel.labellens.data.ScanHistoryEntry
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 
@@ -41,9 +51,15 @@ import java.time.Instant
 fun HistoryScreen(
     entries: List<ScanHistoryEntry>,
     onOpen: (ScanHistoryEntry) -> Unit,
+    onRemove: (ScanHistoryEntry) -> Unit,
+    onUndoRemove: (ScanHistoryEntry) -> Unit,
     onBack: () -> Unit,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("History") },
@@ -77,10 +93,68 @@ fun HistoryScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(entries, key = { it.barcode }) { entry ->
-                    HistoryCard(entry) { onOpen(entry) }
+                    DismissableHistoryCard(
+                        entry = entry,
+                        onRemove = { removed ->
+                            onRemove(removed)
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    "Removed ${removed.product.productName ?: "item"}",
+                                    actionLabel = "Undo"
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    onUndoRemove(removed)
+                                }
+                            }
+                        },
+                        onClick = { onOpen(entry) }
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DismissableHistoryCard(
+    entry: ScanHistoryEntry,
+    onRemove: (ScanHistoryEntry) -> Unit,
+    onClick: () -> Unit,
+) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onRemove(entry)
+                true
+            } else {
+                false
+            }
+        }
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        MaterialTheme.colorScheme.errorContainer,
+                        RoundedCornerShape(20.dp)
+                    ),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "Delete",
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(horizontal = 28.dp)
+                )
+            }
+        }
+    ) {
+        HistoryCard(entry, onClick)
     }
 }
 

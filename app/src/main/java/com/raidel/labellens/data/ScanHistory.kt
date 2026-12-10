@@ -61,6 +61,12 @@ class ScanHistoryStore(context: android.content.Context) {
         runCatching { file.delete() }
     }
 
+    suspend fun remove(barcode: String) = mutex.withLock {
+        val list = load()
+        list.removeAll { it.barcode == barcode }
+        save(list)
+    }
+
     private companion object {
         const val MAX = 200
     }

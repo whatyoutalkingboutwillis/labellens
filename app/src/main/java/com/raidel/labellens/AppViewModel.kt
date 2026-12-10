@@ -117,6 +117,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun removeHistoryEntry(entry: ScanHistoryEntry) {
+        viewModelScope.launch {
+            historyStore.remove(entry.barcode)
+            refreshHistory()
+        }
+    }
+
+    fun undoRemoveHistoryEntry(entry: ScanHistoryEntry) {
+        viewModelScope.launch {
+            historyStore.record(entry)
+            refreshHistory()
+        }
+    }
+
     /** Safe from any thread; only live results for this barcode are updated. */
     private fun updateAi(barcode: String, ai: AiResult) {
         val current = _state.value
