@@ -230,10 +230,12 @@ fun ResultScreen(
                                 else -> ""
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                // Models emit markdown; strip bold markers, pretty-print bullets.
+                                // Models emit markdown; strip bold + heading markers,
+                                // pretty-print bullets.
                                 Text(
                                     text
                                         .replace("**", "")
+                                        .replace(Regex("(?m)^#{1,6}\\s*"), "")
                                         .replace(Regex("(?m)^\\*\\s*"), "•  "),
                                     style = MaterialTheme.typography.bodyLarge.copy(
                                         fontSize = 17.sp,
