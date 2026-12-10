@@ -92,29 +92,43 @@ fun bestVerdict(p: OffProduct): Verdict? =
 
 internal fun nutritionFlags(p: OffProduct): List<Pair<Boolean, String>> {
     // (isPositive, text) rows for the Quick take card; UK FSA per-100g thresholds.
+    // The displayed VALUE prefers per-serving figures when the record has them — those
+    // are the numbers printed on the package.
     val rows = mutableListOf<Pair<Boolean, String>>()
     val n = p.nutriments
+    val perServing = hasServingData(p)
+    fun valueStr(servingVal: Double?, per100: Double): String = when {
+        perServing && servingVal != null -> "${fmt(servingVal)} g per serving"
+        else -> "${fmt(per100)} g / 100 g"
+    }
     if (p.additivesTags.isEmpty()) rows.add(true to "No additives declared")
     n?.sugars100g?.let {
+        val v = valueStr(n.sugarsServing, it)
         when {
-            it < 5f -> rows.add(true to "Low sugar (${fmt(it)} g / 100 g)")
-            it > 22.5f -> rows.add(false to "High sugar (${fmt(it)} g / 100 g)")
+            it < 5f -> rows.add(true to "Low sugar ($v)")
+            it > 22.5f -> rows.add(false to "High sugar ($v)")
         }
     }
     n?.salt100g?.let {
+        val v = valueStr(n.saltServing, it)
         when {
-            it < 0.3f -> rows.add(true to "Low salt (${fmt(it)} g / 100 g)")
-            it > 1.5f -> rows.add(false to "High salt (${fmt(it)} g / 100 g)")
+            it < 0.3f -> rows.add(true to "Low salt ($v)")
+            it > 1.5f -> rows.add(false to "High salt ($v)")
         }
     }
     n?.saturatedFat100g?.let {
+        val v = valueStr(n.saturatedFatServing, it)
         when {
-            it < 1.5f -> rows.add(true to "Low saturated fat (${fmt(it)} g / 100 g)")
-            it > 5f -> rows.add(false to "High saturated fat (${fmt(it)} g / 100 g)")
+            it < 1.5f -> rows.add(true to "Low saturated fat ($v)")
+            it > 5f -> rows.add(false to "High saturated fat ($v)")
         }
     }
-    n?.fiber100g?.takeIf { it > 3f }?.let { rows.add(true to "Good fibre (${fmt(it)} g / 100 g)") }
-    n?.proteins100g?.takeIf { it > 10f }?.let { rows.add(true to "High protein (${fmt(it)} g / 100 g)") }
+    n?.fiber100g?.takeIf { it > 3f }?.let {
+        rows.add(true to "Good fibre (${valueStr(n.fiberServing, it)})")
+    }
+    n?.proteins100g?.takeIf { it > 10f }?.let {
+        rows.add(true to "High protein (${valueStr(n.proteinsServing, it)})")
+    }
     if (p.allergensTags.isNotEmpty()) {
         rows.add(false to "Contains: " + p.allergensTags.joinToString(", ") { prettyTag(it) })
     }

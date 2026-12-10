@@ -27,6 +27,8 @@ data class OffProduct(
     val quantity: String? = null,
     @SerialName("image_front_small_url") val imageFrontSmallUrl: String? = null,
     @SerialName("image_front_url") val imageFrontUrl: String? = null,
+    @SerialName("serving_size") val servingSize: String? = null,
+    @SerialName("serving_quantity") val servingQuantity: Double? = null,
     val nutriments: Nutriments? = null,
 )
 
@@ -40,6 +42,14 @@ data class Nutriments(
     @SerialName("proteins_100g") val proteins100g: Double? = null,
     @SerialName("fiber_100g") val fiber100g: Double? = null,
     @SerialName("fat_100g") val fat100g: Double? = null,
+    @SerialName("energy-kcal_serving") val energyKcalServing: Double? = null,
+    @SerialName("sugars_serving") val sugarsServing: Double? = null,
+    @SerialName("salt_serving") val saltServing: Double? = null,
+    @SerialName("saturated-fat_serving") val saturatedFatServing: Double? = null,
+    @SerialName("carbohydrates_serving") val carbohydratesServing: Double? = null,
+    @SerialName("proteins_serving") val proteinsServing: Double? = null,
+    @SerialName("fiber_serving") val fiberServing: Double? = null,
+    @SerialName("fat_serving") val fatServing: Double? = null,
 )
 
 sealed interface OffResult {
@@ -83,6 +93,8 @@ object ProductLookup {
             "nutriscore_grade",
             "categories",
             "quantity",
+            "serving_size",
+            "serving_quantity",
             "image_front_small_url",
             "image_front_url",
             "nutriments",

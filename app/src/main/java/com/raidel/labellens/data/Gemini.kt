@@ -197,6 +197,10 @@ fun buildProductPrompt(p: OffProduct): String {
         Nutri-Score: ${p.nutriscoreGrade?.uppercase() ?: "not scored"}
         Declared allergens: $allergens
         Additive codes in the ingredient list: $additives
+        Serving size: ${p.servingSize ?: "not stated"}
+        Nutrition per serving: ${
+            if (hasServingData(p)) nutritionPills(p).joinToString(" · ") else "not available"
+        }
         Nutrition per 100 g: ${buildNutritionLine(p.nutriments)}
         Ingredient list: $ingredients
 
@@ -206,9 +210,10 @@ fun buildProductPrompt(p: OffProduct): String {
            explaining what it does (preservative, emulsifier, sweetener, colour, flavouring,
            thickener, nutrient, etc.), decoding every additive code by its common name and
            class. Group trivial items (water, salt, sugar) into one line.
-        3. "Nutrition snapshot" — use the numbers above; call out anything notably high or low
-           versus a typical daily reference (2000 kcal, 50 g sugar, 6 g salt, 20 g saturated
-           fat). Skip this section entirely if no nutrition data exists.
+        3. "Nutrition snapshot" — quote the PER-SERVING values when they are given (they match
+           what is printed on the package); use the per-100 g values only for the daily
+           reference comparison (2000 kcal, 50 g sugar, 6 g salt, 20 g saturated fat). Skip
+           this section entirely if no nutrition data exists.
         4. "Watch out for" — allergens and diet-relevant flags (vegetarian/vegan issues like
            gelatin, E120, rennet; caffeine; alcohol), or "Nothing major flagged".
         5. "Bottom line" — one honest sentence. Be factual and calm: flag genuinely concerning
@@ -219,7 +224,16 @@ fun buildProductPrompt(p: OffProduct): String {
     """.trimIndent()
 }
 
-internal fun nutritionPills(n: Nutriments?): List<String> {
+/** True when the record carries per-serving nutrition (which matches the package label). */
+internal fun hasServingData(p: OffProduct): Boolean {
+    val n = p.nutriments ?: return false
+    return listOf(
+        n.energyKcalServing, n.sugarsServing, n.saltServing, n.saturatedFatServing,
+        n.carbohydratesServing, n.proteinsServing, n.fiberServing, n.fatServing,
+    ).any { it != null }
+}
+
+internal fun nutritionPills100(n: Nutriments?): List<String> {
     if (n == null) return emptyList()
     return buildList {
         n.energyKcal100g?.let { add("energy ${fmt(it)} kcal") }
@@ -233,5 +247,26 @@ internal fun nutritionPills(n: Nutriments?): List<String> {
     }
 }
 
+/**
+ * Pills show per-serving values when the record has them — those are the numbers printed
+ * on the package, and for tiny servings (a 6 g coffee stick!) per-100g figures read like
+ * nonsense ("333 kcal"). Nutrients without a serving value are omitted rather than mixed
+ * units. Falls back to per-100g when the record has no serving data at all.
+ */
+internal fun nutritionPills(p: OffProduct): List<String> {
+    if (!hasServingData(p)) return nutritionPills100(p.nutriments)
+    val n = p.nutriments ?: return emptyList()
+    return buildList {
+        n.energyKcalServing?.let { add("energy ${fmt(it)} kcal") }
+        n.sugarsServing?.let { add("sugars ${fmt(it)} g") }
+        n.saltServing?.let { add("salt ${fmt(it)} g") }
+        n.saturatedFatServing?.let { add("saturated fat ${fmt(it)} g") }
+        n.carbohydratesServing?.let { add("carbs ${fmt(it)} g") }
+        n.proteinsServing?.let { add("protein ${fmt(it)} g") }
+        n.fiberServing?.let { add("fibre ${fmt(it)} g") }
+        n.fatServing?.let { add("fat ${fmt(it)} g") }
+    }
+}
+
 private fun buildNutritionLine(n: Nutriments?): String =
-    nutritionPills(n).takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: "not available"
+    nutritionPills100(n).takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: "not available"

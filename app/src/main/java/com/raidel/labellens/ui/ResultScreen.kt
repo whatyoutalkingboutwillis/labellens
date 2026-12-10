@@ -69,6 +69,7 @@ import com.raidel.labellens.data.AiResult
 import com.raidel.labellens.data.OffProduct
 import com.raidel.labellens.data.computeLensScore
 import com.raidel.labellens.data.nutritionFlags
+import com.raidel.labellens.data.hasServingData
 import com.raidel.labellens.data.nutritionPills
 import com.raidel.labellens.data.prettyTag
 import com.raidel.labellens.data.verdictFor
@@ -303,8 +304,18 @@ fun ResultScreen(
                 }
             }
 
-            // Nutrition pills — wrapped, everything visible without scrolling
-            val pills = nutritionPills(product.nutriments)
+            // Nutrition pills — wrapped, everything visible without scrolling.
+            // Per-serving values when the record has them (they match the package label).
+            Text(
+                if (hasServingData(product)) {
+                    "Nutrition per serving — ${product.servingSize ?: "one serving"}"
+                } else {
+                    "Nutrition per 100 g"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val pills = nutritionPills(product)
             if (pills.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
