@@ -26,6 +26,7 @@ data class OffProduct(
     val categories: String? = null,
     val quantity: String? = null,
     @SerialName("image_front_small_url") val imageFrontSmallUrl: String? = null,
+    @SerialName("image_front_url") val imageFrontUrl: String? = null,
     val nutriments: Nutriments? = null,
 )
 
@@ -83,6 +84,7 @@ object ProductLookup {
             "categories",
             "quantity",
             "image_front_small_url",
+            "image_front_url",
             "nutriments",
         ).joinToString(",")
 
