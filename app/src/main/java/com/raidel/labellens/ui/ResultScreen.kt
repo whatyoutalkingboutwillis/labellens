@@ -5,6 +5,7 @@
 
 package com.raidel.labellens.ui
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -42,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -290,10 +293,29 @@ fun ResultScreen(
                 }
             }
 
-            product.ingredientsText?.takeIf { it.isNotBlank() }?.let { ingredients ->
-                SectionCard(title = "Ingredients") {
+            SectionCard(title = "Ingredients") {
+                val ingredients = product.ingredientsText?.takeIf { it.isNotBlank() }
+                if (ingredients != null) {
                     SelectionContainer {
                         Text(ingredients, style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else {
+                    val context = LocalContext.current
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "No ingredient list in the database yet for this product — " +
+                                "that's also why details here are thinner than usual.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        val editUrl = "https://world.openfoodfacts.org/cgi/product.pl" +
+                            "?type=edit&code=$barcode"
+                        val intent = remember(editUrl) {
+                            Intent(Intent.ACTION_VIEW, android.net.Uri.parse(editUrl))
+                        }
+                        TextButton(onClick = { runCatching { context.startActivity(intent) } }) {
+                            Text("Help complete it on Open Food Facts ↗")
+                        }
                     }
                 }
             }
