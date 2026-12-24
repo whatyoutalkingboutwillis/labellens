@@ -4,7 +4,7 @@ build/
 local.properties
 
 # Secrets — never commit the Gemini API key.
-app/res/values/keys.xml
+app/src/main/res/values/keys.xml
 
 # Kotlin / IDE
 .kotlin/
