@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -83,6 +84,7 @@ fun ScannerScreen(
     onLabelText: (String) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAccount: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -236,7 +238,7 @@ fun ScannerScreen(
             }
         }
 
-        ScannerHeader(onOpenHistory, onOpenSettings)
+        ScannerHeader(onOpenHistory, onOpenSettings, onOpenAccount)
 
         cameraError?.takeIf { !hasCameraPermission }?.let { msg ->
             Surface(
@@ -345,7 +347,11 @@ private fun LabelCaptureCard(text: String, onClear: () -> Unit, onUse: (String) 
 }
 
 @Composable
-private fun ScannerHeader(onOpenHistory: () -> Unit, onOpenSettings: () -> Unit) {
+private fun ScannerHeader(
+    onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAccount: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -360,6 +366,8 @@ private fun ScannerHeader(onOpenHistory: () -> Unit, onOpenSettings: () -> Unit)
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.weight(1f))
+        HeaderIconButton(Icons.Filled.Person, "Account", onOpenAccount)
+        Spacer(Modifier.width(10.dp))
         HeaderIconButton(Icons.Filled.History, "History", onOpenHistory)
         Spacer(Modifier.width(10.dp))
         HeaderIconButton(Icons.Filled.Settings, "Settings", onOpenSettings)

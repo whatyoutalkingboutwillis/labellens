@@ -41,7 +41,8 @@ fun SettingsScreen(
     model: String,
     baseUrl: String,
     relaySecret: String,
-    onSave: (apiKey: String, model: String, baseUrl: String, relaySecret: String) -> Unit,
+    googleClientId: String,
+    onSave: (apiKey: String, model: String, baseUrl: String, relaySecret: String, googleClientId: String) -> Unit,
     onSaveProfile: (name: String, diets: Set<String>) -> Unit,
     onClearHistory: () -> Unit,
     onBack: () -> Unit,
@@ -50,6 +51,7 @@ fun SettingsScreen(
     var mdl by remember { mutableStateOf(model) }
     var url by remember { mutableStateOf(baseUrl) }
     var sec by remember { mutableStateOf(relaySecret) }
+    var cid by remember { mutableStateOf(googleClientId) }
     var saved by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(profileName) }
     var diets by remember { mutableStateOf(profileDiets) }
@@ -162,9 +164,22 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Text(
+                "Google sign-in — paste the OAuth *web* client ID from your Google Cloud project. " +
+                    "Leave blank to keep sign-in switched off.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = cid,
+                onValueChange = { cid = it.trim(); saved = false },
+                label = { Text("Google web client ID") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
             Button(
                 onClick = {
-                    onSave(key, mdl, url, sec)
+                    onSave(key, mdl, url, sec, cid)
                     saved = true
                 },
                 modifier = Modifier.fillMaxWidth()

@@ -42,6 +42,24 @@ class ProfileStore(context: Context) {
             .apply()
     }
 
+    // --- Google account (identity only for now; sync is the next step) ---
+
+    fun signedInEmail(): String? = prefs.getString("google_email", null)?.takeIf { it.isNotBlank() }
+
+    /** Google's stable subject id — the key a future sync backend would store history under. */
+    fun signedInSub(): String? = prefs.getString("google_sub", null)?.takeIf { it.isNotBlank() }
+
+    fun setSignedIn(email: String, sub: String?) {
+        prefs.edit()
+            .putString("google_email", email.trim())
+            .putString("google_sub", sub?.trim())
+            .apply()
+    }
+
+    fun signOut() {
+        prefs.edit().remove("google_email").remove("google_sub").apply()
+    }
+
     /** Personal warnings: selected diets matched against the ingredient text. */
     fun personalizedFlags(p: OffProduct): List<String> {
         val selected = diets()

@@ -36,6 +36,7 @@ sealed interface ScanState {
     data class Failed(val barcode: String, val message: String) : ScanState
     data object Settings : ScanState
     data object History : ScanState
+    data object Account : ScanState
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -49,6 +50,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val model: String,
         val baseUrl: String,
         val relaySecret: String,
+        val googleClientId: String,
     )
 
     private fun loadSettings() = SettingsState(
@@ -56,6 +58,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         model = settingsStore.effectiveModel(),
         baseUrl = settingsStore.effectiveBaseUrl(),
         relaySecret = settingsStore.effectiveSecret(),
+        googleClientId = settingsStore.effectiveGoogleClientId(),
     )
 
     private val _settings = MutableStateFlow(loadSettings())
@@ -118,7 +121,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun onBarcode(barcode: String) {
         when (_state.value) {
             is ScanState.Loading, is ScanState.Result, is ScanState.NotFound,
-            is ScanState.Failed, is ScanState.Settings, is ScanState.History -> return
+            is ScanState.Failed, is ScanState.Settings, is ScanState.History,
+            is ScanState.Account -> return
             is ScanState.Scanning -> lookup(barcode)
         }
     }
@@ -154,7 +158,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> ScanState.Scanning
         }
     }
-
     fun retry(barcode: String) = lookup(barcode)
 
     fun openSettings() {
@@ -162,8 +165,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = ScanState.Settings
     }
 
-    fun saveSettings(apiKey: String, model: String, baseUrl: String, relaySecret: String) {
-        settingsStore.save(apiKey, model, baseUrl, relaySecret)
+    fun openAccount() {
+        refreshHistory()
+        _state.value = ScanState.Account
+    }
+
+    fun signedInEmail(): String? = profileStore.signedInEmail()
+
+    fun googleClientId(): String = settingsStore.effectiveGoogleClientId()
+
+    fun onGoogleSignedIn(email: String, sub: String?) = profileStore.setSignedIn(email, sub)
+
+    fun signOutGoogle() = profileStore.signOut()
+
+    fun saveSettings(
+        apiKey: String,
+        model: String,
+        baseUrl: String,
+        relaySecret: String,
+        googleClientId: String,
+    ) {
+        settingsStore.save(apiKey, model, baseUrl, relaySecret, googleClientId)
         _settings.value = loadSettings()
     }
 

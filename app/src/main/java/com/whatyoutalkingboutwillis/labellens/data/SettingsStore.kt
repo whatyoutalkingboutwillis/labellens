@@ -28,12 +28,28 @@ class SettingsStore(context: Context) {
         prefs.getString("gemini_relay_secret", null)?.takeIf { it.isNotBlank() }
             ?: app.getString(R.string.gemini_relay_secret)
 
-    fun save(apiKey: String, model: String, baseUrl: String, relaySecret: String) {
+    /**
+     * Google OAuth *web* client ID — the identifier Credential Manager uses to request an ID
+     * token. Public by nature (it ships in every build), but it only works for an app whose
+     * package name and signing certificate are registered in the same Google Cloud project.
+     */
+    fun effectiveGoogleClientId(): String =
+        prefs.getString("google_web_client_id", null)?.takeIf { it.isNotBlank() }
+            ?: app.getString(R.string.google_web_client_id)
+
+    fun save(
+        apiKey: String,
+        model: String,
+        baseUrl: String,
+        relaySecret: String,
+        googleClientId: String,
+    ) {
         prefs.edit()
             .putString("gemini_api_key", apiKey.trim())
             .putString("gemini_model", model.trim())
             .putString("gemini_base_url", baseUrl.trim())
             .putString("gemini_relay_secret", relaySecret.trim())
+            .putString("google_web_client_id", googleClientId.trim())
             .apply()
     }
 }

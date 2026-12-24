@@ -54,6 +54,7 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
                 onLabelText = viewModel::labelScan,
                 onOpenHistory = viewModel::openHistory,
                 onOpenSettings = viewModel::openSettings,
+                onOpenAccount = viewModel::openAccount,
             )
 
             is ScanState.Loading -> StatusScreen(
@@ -116,12 +117,25 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
                     model = settings.model,
                     baseUrl = settings.baseUrl,
                     relaySecret = settings.relaySecret,
+                    googleClientId = settings.googleClientId,
                     onSave = viewModel::saveSettings,
                     onSaveProfile = viewModel::saveProfile,
                     onClearHistory = viewModel::clearHistory,
                     onBack = viewModel::backToScanner,
                 )
             }
+
+            is ScanState.Account -> AccountScreen(
+                profileName = viewModel.profileName(),
+                profileDiets = viewModel.profileDiets(),
+                scanCount = viewModel.historyEntries.collectAsState().value.size,
+                clientId = viewModel.googleClientId(),
+                signedInEmail = viewModel.signedInEmail(),
+                onSignedIn = viewModel::onGoogleSignedIn,
+                onSignOut = viewModel::signOutGoogle,
+                onOpenSettings = viewModel::openSettings,
+                onBack = viewModel::backToScanner,
+            )
         }
     }
 }
@@ -134,6 +148,7 @@ private fun screenKey(s: ScanState): String = when (s) {
     is ScanState.Failed -> "failed/${s.barcode}"
     is ScanState.Settings -> "settings"
     is ScanState.History -> "history"
+    is ScanState.Account -> "account"
 }
 
 @Composable

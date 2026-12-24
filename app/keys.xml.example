@@ -8,4 +8,9 @@
     <string name="gemini_base_url" translatable="false"></string>
     <!-- Optional shared secret checked by the relay (x-relay-secret header). -->
     <string name="gemini_relay_secret" translatable="false"></string>
+    <!-- Google OAuth WEB client ID (Google Cloud console → Credentials → OAuth client ID → Web application).
+         Not a secret: it only works for an app whose package name and signing SHA-1 are
+         registered in the same project. Leave blank until you have created one — the app
+         shows a "not configured yet" state rather than a dead sign-in button. -->
+    <string name="google_web_client_id" translatable="false"></string>
 </resources>
