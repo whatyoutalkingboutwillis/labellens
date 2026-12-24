@@ -12,6 +12,7 @@ import com.whatyoutalkingboutwillis.labellens.data.ProfileStore
 import com.whatyoutalkingboutwillis.labellens.data.ScanHistoryEntry
 import com.whatyoutalkingboutwillis.labellens.data.ScanHistoryStore
 import com.whatyoutalkingboutwillis.labellens.data.SettingsStore
+import com.whatyoutalkingboutwillis.labellens.data.buildLabelPrompt
 import com.whatyoutalkingboutwillis.labellens.data.buildProductPrompt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ sealed interface ScanState {
         val ai: AiResult,
         val source: String = "",
         val fromHistory: Boolean = false,
+        val fromLabel: Boolean = false,
     ) : ScanState
     data class NotFound(val barcode: String) : ScanState
     data class Failed(val barcode: String, val message: String) : ScanState
@@ -65,6 +67,53 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _historyEntries = MutableStateFlow<List<ScanHistoryEntry>>(emptyList())
     val historyEntries: StateFlow<List<ScanHistoryEntry>> = _historyEntries.asStateFlow()
 
+    /** Scanner is in label-photo mode (OCR) rather than barcode mode. */
+    private val _labelMode = MutableStateFlow(false)
+    val labelMode: StateFlow<Boolean> = _labelMode.asStateFlow()
+
+    fun setLabelMode(on: Boolean) {
+        _labelMode.value = on
+    }
+
+    /**
+     * Label-photo path: no database record is needed. OCR text read on-device goes straight
+     * to the AI, so a product the databases have never heard of still gets an answer.
+     */
+    fun labelScan(labelText: String) {
+        val text = labelText.trim()
+        if (text.length < 12) return
+        val id = "label-${System.currentTimeMillis()}"
+        val source = "Label photo (on-device OCR)"
+        val product = OffProduct(
+            productName = "Label photo scan",
+            ingredientsText = text,
+        )
+        _state.value = ScanState.Result(
+            barcode = id,
+            product = product,
+            ai = AiResult.Pending,
+            source = source,
+            fromLabel = true,
+        )
+        val entry = ScanHistoryEntry(id, System.currentTimeMillis(), source, product)
+        viewModelScope.launch {
+            historyStore.record(entry)
+            val ai = withContext(Dispatchers.IO) {
+                Gemini.stream(
+                    settingsStore.effectiveBaseUrl(),
+                    settingsStore.effectiveModel(),
+                    settingsStore.effectiveApiKey(),
+                    buildLabelPrompt(text),
+                    settingsStore.effectiveSecret()
+                ) { partial -> updateAi(id, AiResult.Streaming(partial)) }
+            }
+            updateAi(id, ai)
+            if (ai is AiResult.Ok) {
+                historyStore.record(entry.copy(aiText = ai.text))
+            }
+        }
+    }
+
     /** Fires repeatedly while a code is in view; only the first hit per idle state acts. */
     fun onBarcode(barcode: String) {
         when (_state.value) {
@@ -89,6 +138,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun backToScanner() {
+        _state.value = ScanState.Scanning
+    }
+
+    /** From the "not found" dead-end: jump into label-photo mode so the scan isn't a loss. */
+    fun readLabelInstead() {
+        _labelMode.value = true
         _state.value = ScanState.Scanning
     }
 

@@ -34,6 +34,7 @@ import com.whatyoutalkingboutwillis.labellens.ScanState
 @Composable
 fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
+    val labelMode by viewModel.labelMode.collectAsState()
 
     BackHandler(enabled = state !is ScanState.Scanning) { viewModel.goBack() }
 
@@ -47,7 +48,10 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
     ) { s ->
         when (s) {
             is ScanState.Scanning -> ScannerScreen(
+                labelMode = labelMode,
+                onLabelModeChange = viewModel::setLabelMode,
                 onBarcode = viewModel::onBarcode,
+                onLabelText = viewModel::labelScan,
                 onOpenHistory = viewModel::openHistory,
                 onOpenSettings = viewModel::openSettings,
             )
@@ -66,6 +70,7 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
                 ai = s.ai,
                 source = s.source,
                 fromHistory = s.fromHistory,
+                fromLabel = s.fromLabel,
                 personalFlags = viewModel.personalFlagsFor(s.product),
                 onHome = viewModel::backToScanner,
                 onOpenHistory = viewModel::openHistory,
@@ -76,10 +81,13 @@ fun LabelLensApp(viewModel: AppViewModel = viewModel()) {
             is ScanState.NotFound -> StatusScreen(
                 title = "Not in any product database",
                 detail = "Barcode ${s.barcode} isn't in Open Food, Pet Food, Products or Beauty Facts yet.\n" +
-                    "Check the digits or scan something else.",
+                    "Check the digits, or read the label instead — point the camera at the " +
+                    "ingredients and LabelLens will decode them from the photo.",
                 showSpinner = false,
-                actionLabel = "Scan again",
-                onAction = viewModel::goBack,
+                actionLabel = "Read the label instead",
+                onAction = viewModel::readLabelInstead,
+                onRetry = viewModel::goBack,
+                secondaryLabel = "Scan again",
             )
 
             is ScanState.Failed -> StatusScreen(
@@ -136,6 +144,7 @@ private fun StatusScreen(
     actionLabel: String,
     onAction: () -> Unit,
     onRetry: (() -> Unit)? = null,
+    secondaryLabel: String = "Retry",
 ) {
     Scaffold { inner ->
         Box(
@@ -175,7 +184,7 @@ private fun StatusScreen(
             ) {
                 onRetry?.let { retry ->
                     TextButton(onClick = retry, modifier = Modifier.weight(1f)) {
-                        Text("Retry")
+                        Text(secondaryLabel)
                     }
                 }
                 Button(onClick = onAction, modifier = Modifier.weight(1f)) {

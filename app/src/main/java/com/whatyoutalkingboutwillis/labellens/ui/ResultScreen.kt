@@ -81,6 +81,7 @@ fun ResultScreen(
     ai: AiResult,
     source: String,
     fromHistory: Boolean,
+    fromLabel: Boolean = false,
     personalFlags: List<String> = emptyList(),
     onHome: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -115,15 +116,18 @@ fun ResultScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Hero image — full width, big enough to read the label; pinch to zoom
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ZoomableProductImage(
-                    model = product.imageFrontUrl ?: product.imageFrontSmallUrl
-                )
+            // Hero image — full width, big enough to read the label; pinch to zoom.
+            // Label scans have no database photo, so this is skipped.
+            if (!fromLabel) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ZoomableProductImage(
+                        model = product.imageFrontUrl ?: product.imageFrontSmallUrl
+                    )
+                }
             }
 
             Text(
@@ -140,10 +144,22 @@ fun ResultScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            // What the OCR actually read — shown first so the user can sanity-check it.
+            if (fromLabel) {
+                SectionCard(title = "Read from the label") {
+                    SelectionContainer {
+                        Text(
+                            product.ingredientsText.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+
             val officialVerdict = verdictFor(product.nutriscoreGrade)
             val lensScore = if (officialVerdict == null) computeLensScore(product) else null
             val verdict = officialVerdict ?: lensScore?.verdict
-            Row(
+            if (!fromLabel) Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -185,7 +201,7 @@ fun ResultScreen(
             // Quick take — personal flags first (your profile), then the Yuka-style
             // reassure-first facts, all instantly scannable.
             val flags = nutritionFlags(product)
-            if (personalFlags.isNotEmpty() || flags.isNotEmpty()) {
+            if (!fromLabel && (personalFlags.isNotEmpty() || flags.isNotEmpty())) {
                 SectionCard(title = "Quick take") {
                     personalFlags.forEach { text ->
                         Row(
@@ -306,28 +322,33 @@ fun ResultScreen(
 
             // Nutrition pills — wrapped, everything visible without scrolling.
             // Per-serving values when the record has them (they match the package label).
-            Text(
-                if (hasServingData(product)) {
-                    "Nutrition per serving — ${product.servingSize ?: "one serving"}"
-                } else {
-                    "Nutrition per 100 g"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            val pills = nutritionPills(product)
-            if (pills.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    pills.forEach { label ->
-                        AssistChip(onClick = {}, label = { Text(label) })
+            // Label scans have no structured nutrition, so pills are skipped there.
+            if (!fromLabel) {
+                Text(
+                    if (hasServingData(product)) {
+                        "Nutrition per serving — ${product.servingSize ?: "one serving"}"
+                    } else {
+                        "Nutrition per 100 g"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val pills = nutritionPills(product)
+                if (pills.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        pills.forEach { label ->
+                            AssistChip(onClick = {}, label = { Text(label) })
+                        }
                     }
                 }
             }
 
-            SectionCard(title = "Ingredients") {
+            // Ingredients come from the database record; a label scan already showed its
+            // OCR text above, so there is nothing extra to add here.
+            if (!fromLabel) SectionCard(title = "Ingredients") {
                 val ingredients = product.ingredientsText?.takeIf { it.isNotBlank() }
                 if (ingredients != null) {
                     SelectionContainer {

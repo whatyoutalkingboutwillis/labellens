@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.mlkit.barcode)
+    implementation(libs.mlkit.text)
 
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)

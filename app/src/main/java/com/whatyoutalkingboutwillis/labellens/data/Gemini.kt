@@ -224,6 +224,36 @@ fun buildProductPrompt(p: OffProduct): String {
     """.trimIndent()
 }
 
+/**
+ * Prompt for the label-photo path: no database record exists, so the OCR text read
+ * on-device is the only source. Garbled OCR is expected — the model is told to say so
+ * rather than guess.
+ */
+fun buildLabelPrompt(labelText: String): String = """
+    You are a food-label analyst. The user photographed a product label and the text below
+    was read on-device by OCR, so it may contain recognition errors, merged words or stray
+    characters.
+
+    Text read from the label:
+    $labelText
+
+    Write the following sections in plain English, ~300 words max:
+    1. "What this is" — identify the product and its category from the label text, 1-2 lines.
+    2. "Ingredients decoded" — the heart of the answer: one bullet per notable ingredient
+       explaining what it does (preservative, emulsifier, sweetener, colour, flavouring,
+       thickener, nutrient, etc.), decoding every additive code by its common name and class.
+       Group trivial items (water, salt, sugar) into one line. If the OCR text contains no
+       ingredient list, say so plainly instead of inventing one.
+    3. "Nutrition snapshot" — only if the label text contains nutrition numbers; quote them
+       and note they are per serving if the label says so.
+    4. "Watch out for" — allergens and diet-relevant flags (gelatin, E120, rennet, caffeine,
+       alcohol), or "Nothing major flagged".
+    5. "Bottom line" — one honest sentence.
+
+    Only use the text above; never invent ingredients or numbers. Where the OCR is garbled,
+    say which parts are unclear rather than guessing at them.
+""".trimIndent()
+
 /** True when the record carries per-serving nutrition (which matches the package label). */
 internal fun hasServingData(p: OffProduct): Boolean {
     val n = p.nutriments ?: return false

@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +67,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.whatyoutalkingboutwillis.labellens.scan.BarcodeAnalyzer
+import com.whatyoutalkingboutwillis.labellens.scan.LabelTextAnalyzer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -74,9 +76,22 @@ import java.util.concurrent.Executors
 private const val TAG = "LabelLens"
 
 @Composable
-fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpenSettings: () -> Unit) {
+fun ScannerScreen(
+    labelMode: Boolean,
+    onLabelModeChange: (Boolean) -> Unit,
+    onBarcode: (String) -> Unit,
+    onLabelText: (String) -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    var labelText by remember { mutableStateOf("") }
+    val labelAnalyzer = remember {
+        LabelTextAnalyzer { text -> if (text.length > labelText.length) labelText = text }
+    }
+    LaunchedEffect(labelMode) { labelText = "" }
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -100,7 +115,7 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpen
         if (hasCameraPermission) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
-            LaunchedEffect(previewView) {
+            LaunchedEffect(previewView, labelMode) {
                 val provider = withContext(Dispatchers.IO) {
                     ProcessCameraProvider.getInstance(context).get()
                 }
@@ -124,7 +139,10 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpen
                         val analysis = ImageAnalysis.Builder()
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
-                        analysis.setAnalyzer(executor, BarcodeAnalyzer(onBarcode))
+                        analysis.setAnalyzer(
+                            executor,
+                            if (labelMode) labelAnalyzer else BarcodeAnalyzer(onBarcode)
+                        )
 
                         provider.unbindAll()
                         provider.bindToLifecycle(
@@ -147,6 +165,7 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpen
                     runCatching {
                         ProcessCameraProvider.getInstance(context).get().unbindAll()
                     }
+                    labelAnalyzer.close()
                     executor.shutdown()
                 }
             }
@@ -190,7 +209,7 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpen
             }
 
             Text(
-                text = "Point at a product barcode",
+                text = if (labelMode) "Point at the ingredients list" else "Point at a product barcode",
                 color = Color.White,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
@@ -233,12 +252,95 @@ fun ScannerScreen(onBarcode: (String) -> Unit, onOpenHistory: () -> Unit, onOpen
             }
         }
 
-        ManualBarcodeEntry(
-            onLookup = onBarcode,
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .systemBarsPadding()
+                .systemBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            ModeToggle(labelMode, onLabelModeChange)
+            if (labelMode) {
+                LabelCaptureCard(
+                    text = labelText,
+                    onClear = { labelText = "" },
+                    onUse = onLabelText
+                )
+            } else {
+                ManualBarcodeEntry(onLookup = onBarcode)
+            }
+        }
+    }
+}
+
+/** Barcode vs label-photo mode. */
+@Composable
+private fun ModeToggle(labelMode: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.padding(bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ModeChip("Barcode", !labelMode) { onChange(false) }
+        ModeChip("Label text", labelMode) { onChange(true) }
+    }
+}
+
+@Composable
+private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) Color.White else Color.Black.copy(alpha = 0.5f)
+    ) {
+        Text(
+            label,
+            color = if (selected) Color.Black else Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
         )
+    }
+}
+
+/**
+ * Live OCR readout: shows what has been recognised so far and lets the user hand the text
+ * to the AI. The readout is a preview, not a transcript — the user re-aims if it looks thin.
+ */
+@Composable
+private fun LabelCaptureCard(text: String, onClear: () -> Unit, onUse: (String) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                if (text.isEmpty()) "Reading the label…" else "Text found — ${text.lines().size} lines",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text.take(180).ifEmpty { "Hold steady over the ingredients or nutrition panel." } +
+                    if (text.length > 180) "…" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onClear, enabled = text.isNotEmpty()) {
+                    Text("Clear")
+                }
+                Button(
+                    onClick = { onUse(text) },
+                    enabled = text.length >= 12,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Decode this label")
+                }
+            }
+        }
     }
 }
 

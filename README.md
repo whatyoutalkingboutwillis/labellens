@@ -61,6 +61,7 @@ app/src/main/java/com/whatyoutalkingboutwillis/labellens/
   MainActivity.kt             entry point + navigation host
   AppViewModel.kt             scan → lookup → AI orchestration, screen state
   scan/BarcodeAnalyzer.kt     CameraX analyzer + ML Kit barcode decode
+  scan/LabelTextAnalyzer.kt   CameraX analyzer + ML Kit on-device OCR (label photo path)
   data/
     OpenFoodFacts.kt          OFF API v2 client + product model
     Gemini.kt                 AI breakdown calls (optional relay support)
@@ -76,10 +77,13 @@ app/src/main/java/com/whatyoutalkingboutwillis/labellens/
 
 ## What v1 does NOT do
 
-- No accounts, no sync, no cloud history
-- No diet profiles / learned allergen inference
-- No on-label photo OCR fallback (barcodes only)
-- No "not found → manual add to database" flow (misses just dead-end politely)
+- No accounts, no sync, no cloud history (profile and history are device-local)
+- No learned allergen inference (diet flags match declared preferences against the
+  ingredient text — they don't learn from your behaviour)
+- No nutrition parsing out of OCR text (a label photo is decoded by the AI, but its
+  numbers don't feed the score or the nutrition pills yet)
+- No "not found → manual add to database" flow (misses offer the label-photo path and
+  an Open Food Facts contribute link instead)
 
 ## Known limits
 
