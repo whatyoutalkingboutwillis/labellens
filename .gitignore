@@ -11,3 +11,11 @@ app/src/main/res/values/keys.xml
 .idea/
 *.iml
 captures/
+
+# Local-only: app data backups and device screenshots (may show the owner's surroundings)
+_migration_backup/
+docs-migrated-*.png
+docs-labelmode-*.png
+docs-label-result.png
+docs-notfound*.png
+docs-newpkg-*.png
