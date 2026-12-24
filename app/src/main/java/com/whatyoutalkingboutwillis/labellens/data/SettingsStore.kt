@@ -1,7 +1,7 @@
-package com.raidel.labellens.data
+package com.whatyoutalkingboutwillis.labellens.data
 
 import android.content.Context
-import com.raidel.labellens.R
+import com.whatyoutalkingboutwillis.labellens.R
 
 /**
  * Runtime settings (Settings screen). Preferences win; keys.xml values are the baked fallback

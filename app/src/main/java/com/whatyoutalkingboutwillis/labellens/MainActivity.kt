@@ -1,4 +1,4 @@
-package com.raidel.labellens
+package com.whatyoutalkingboutwillis.labellens
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,10 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.raidel.labellens.data.ProfileStore
-import com.raidel.labellens.ui.LabelLensApp
-import com.raidel.labellens.ui.OnboardingScreen
-import com.raidel.labellens.ui.theme.LabelLensTheme
+import com.whatyoutalkingboutwillis.labellens.data.ProfileStore
+import com.whatyoutalkingboutwillis.labellens.ui.LabelLensApp
+import com.whatyoutalkingboutwillis.labellens.ui.OnboardingScreen
+import com.whatyoutalkingboutwillis.labellens.ui.theme.LabelLensTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -1,4 +1,4 @@
-package com.raidel.labellens.scan
+package com.whatyoutalkingboutwillis.labellens.scan
 
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy

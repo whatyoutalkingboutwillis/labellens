@@ -3,7 +3,7 @@
     androidx.compose.material3.ExperimentalMaterial3Api::class
 )
 
-package com.raidel.labellens.ui
+package com.whatyoutalkingboutwillis.labellens.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -49,7 +49,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.raidel.labellens.data.DIET_OPTIONS
+import com.whatyoutalkingboutwillis.labellens.data.DIET_OPTIONS
 
 private val BRAND_GREEN = Color(0xFF34D399)
 private val BRAND_DARK = Color(0xFF0B1220)

@@ -1,4 +1,4 @@
-package com.raidel.labellens.data
+package com.whatyoutalkingboutwillis.labellens.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

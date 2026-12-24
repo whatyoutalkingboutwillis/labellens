@@ -1,4 +1,4 @@
-package com.raidel.labellens.ui
+package com.whatyoutalkingboutwillis.labellens.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.raidel.labellens.scan.BarcodeAnalyzer
+import com.whatyoutalkingboutwillis.labellens.scan.BarcodeAnalyzer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext

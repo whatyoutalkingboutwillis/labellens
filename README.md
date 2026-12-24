@@ -57,7 +57,7 @@ The app runs without it (raw ingredients + Nutri-Score still show), but the AI t
 ## Project structure
 
 ```
-app/src/main/java/com/raidel/labellens/
+app/src/main/java/com/whatyoutalkingboutwillis/labellens/
   MainActivity.kt             entry point + navigation host
   AppViewModel.kt             scan → lookup → AI orchestration, screen state
   scan/BarcodeAnalyzer.kt     CameraX analyzer + ML Kit barcode decode

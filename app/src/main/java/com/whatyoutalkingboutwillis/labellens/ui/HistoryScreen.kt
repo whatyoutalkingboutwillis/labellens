@@ -1,6 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.raidel.labellens.ui
+package com.whatyoutalkingboutwillis.labellens.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,8 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.raidel.labellens.data.ScanHistoryEntry
-import com.raidel.labellens.data.bestVerdict
+import com.whatyoutalkingboutwillis.labellens.data.ScanHistoryEntry
+import com.whatyoutalkingboutwillis.labellens.data.bestVerdict
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant

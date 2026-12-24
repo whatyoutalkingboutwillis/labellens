@@ -3,7 +3,7 @@
     androidx.compose.material3.ExperimentalMaterial3Api::class
 )
 
-package com.raidel.labellens.ui
+package com.whatyoutalkingboutwillis.labellens.ui
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -65,14 +65,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.raidel.labellens.data.AiResult
-import com.raidel.labellens.data.OffProduct
-import com.raidel.labellens.data.computeLensScore
-import com.raidel.labellens.data.nutritionFlags
-import com.raidel.labellens.data.hasServingData
-import com.raidel.labellens.data.nutritionPills
-import com.raidel.labellens.data.prettyTag
-import com.raidel.labellens.data.verdictFor
+import com.whatyoutalkingboutwillis.labellens.data.AiResult
+import com.whatyoutalkingboutwillis.labellens.data.OffProduct
+import com.whatyoutalkingboutwillis.labellens.data.computeLensScore
+import com.whatyoutalkingboutwillis.labellens.data.nutritionFlags
+import com.whatyoutalkingboutwillis.labellens.data.hasServingData
+import com.whatyoutalkingboutwillis.labellens.data.nutritionPills
+import com.whatyoutalkingboutwillis.labellens.data.prettyTag
+import com.whatyoutalkingboutwillis.labellens.data.verdictFor
 
 @Composable
 fun ResultScreen(

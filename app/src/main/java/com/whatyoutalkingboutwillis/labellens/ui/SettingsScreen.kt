@@ -1,6 +1,6 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
-package com.raidel.labellens.ui
+package com.whatyoutalkingboutwillis.labellens.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,7 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.raidel.labellens.data.DIET_OPTIONS
+import com.whatyoutalkingboutwillis.labellens.data.DIET_OPTIONS
 
 @Composable
 fun SettingsScreen(

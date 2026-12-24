@@ -1,4 +1,4 @@
-package com.raidel.labellens.ui
+package com.whatyoutalkingboutwillis.labellens.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -28,8 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.raidel.labellens.AppViewModel
-import com.raidel.labellens.ScanState
+import com.whatyoutalkingboutwillis.labellens.AppViewModel
+import com.whatyoutalkingboutwillis.labellens.ScanState
 
 @Composable
 fun LabelLensApp(viewModel: AppViewModel = viewModel()) {

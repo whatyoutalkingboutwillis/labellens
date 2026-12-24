@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.raidel.labellens"
+    namespace = "com.whatyoutalkingboutwillis.labellens"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.raidel.labellens"
+        applicationId = "com.whatyoutalkingboutwillis.labellens"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

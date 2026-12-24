@@ -1,4 +1,4 @@
-package com.raidel.labellens.data
+package com.whatyoutalkingboutwillis.labellens.data
 
 import androidx.compose.ui.graphics.Color
 

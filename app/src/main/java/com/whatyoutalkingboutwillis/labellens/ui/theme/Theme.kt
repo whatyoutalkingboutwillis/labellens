@@ -1,4 +1,4 @@
-package com.raidel.labellens.ui.theme
+package com.whatyoutalkingboutwillis.labellens.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
