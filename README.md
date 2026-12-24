@@ -9,7 +9,7 @@ Scan → Open Food Facts lookup → an AI breakdown of what's actually inside, p
 <img alt="Platform" src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white">
 <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white">
 <img alt="minSdk" src="https://img.shields.io/badge/minSdk-26-blue">
-<img alt="License" src="https://img.shields.io/badge/license-MIT-green">
+<img alt="License" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue">
 </p>
 
 | | | | |
@@ -88,4 +88,4 @@ app/src/main/java/com/raidel/labellens/
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[PolyForm Noncommercial 1.0.0](LICENSE) — free to read, learn from, and use for **noncommercial** purposes. **Commercial use is not permitted** without a separate license from the author.
